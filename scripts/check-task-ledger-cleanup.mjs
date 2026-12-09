@@ -1,20 +1,25 @@
 #!/usr/bin/env node
 
 /**
- * 台账清理巡检：列出可删的 {owner}{seq}-{slug}.md（全收口 + 不在活跃板 + ≥30 天）。
+ * 台账清理巡检：列出可删的 {owner}{seq}-{slug}.md（全收口 + 不在活跃板）。
+ * 开账默认不要求「满 N 天」；可用 --days 做更严巡检。
  *
  * 用法（仓根）：
  *   node scripts/check-task-ledger-cleanup.mjs
  *   node scripts/check-task-ledger-cleanup.mjs --app ka-admin
  *   node scripts/check-task-ledger-cleanup.mjs --owner koujianfeng
  *   node scripts/check-task-ledger-cleanup.mjs --days 30
- *   node scripts/check-task-ledger-cleanup.mjs --apply   # 真正删除；请同步改对应 TASK.md
+ *   node scripts/check-task-ledger-cleanup.mjs --include-pxx   # 用户明确清档时才开
+ *   node scripts/check-task-ledger-cleanup.mjs --apply        # 真正删除；请先蒸馏个人备忘
  *
  * npm：pnpm taskledger:cleanup -- --app ka-admin --owner koujianfeng
+ *
+ * Agent 须先按 `.cursor/skills/task-ledger-archive` 蒸馏长期约定到
+ * `{owner}.md`（各 app 的 docs/task/；禁止已归档索引/已用最大序号），再 --apply。
  */
 
 import { existsSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -25,20 +30,28 @@ const APPS_DIR = resolve(repoRoot, 'apps');
 const FORCED_THEME_FILES = new Set([]);
 
 const OWNER_LEDGER = /^([a-z][a-z0-9]*)\d+-.+\.md$/;
+const OWNER_MEMO = /^([a-z][a-z0-9]*)\.md$/;
 /** 表格行内出现未完成态即可（兼容 3/4 列表格） */
 const OPEN_STATUS_ROW = /^\|[^\n]*(⭕️|⚠️|⛔️)/m;
 
 function parseArgs(argv) {
-  const args = { owner: null, days: 30, apply: false, app: null };
+  const args = {
+    owner: null,
+    days: 0,
+    apply: false,
+    app: null,
+    includePxx: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--owner') args.owner = argv[++i];
     else if (a === '--days') args.days = Number(argv[++i]);
     else if (a === '--app') args.app = argv[++i];
     else if (a === '--apply') args.apply = true;
+    else if (a === '--include-pxx') args.includePxx = true;
   }
   if (!Number.isFinite(args.days) || args.days < 0) {
-    throw new Error('--days 必须是非负数字');
+    throw new Error('--days 必须是非负数字（开账默认 0）');
   }
   return args;
 }
@@ -82,7 +95,13 @@ function lastCommitAgeDays(filePath) {
   return Math.floor((Date.now() / 1000 - Number(ts)) / 86400);
 }
 
-function analyzeApp({ app, taskDir }, { owner, days }) {
+function hasOpenStatus(text) {
+  if ((text.match(new RegExp(OPEN_STATUS_ROW.source, 'gm')) ?? []).length) return true;
+  if (/^- \[ \]/.test(text) || /\n- \[ \]/.test(text)) return true;
+  return false;
+}
+
+function analyzeApp({ app, taskDir }, { owner, days, includePxx }) {
   const taskIndexPath = resolve(taskDir, 'TASK.md');
   if (!existsSync(taskIndexPath)) {
     return { app, taskDir, taskIndexPath, rows: [] };
@@ -94,8 +113,52 @@ function analyzeApp({ app, taskDir }, { owner, days }) {
 
   for (const name of readdirSync(taskDir).sort()) {
     if (!name.endsWith('.md') || name === 'TASK.md') continue;
+    if (name === '_pxx.md') {
+      rows.push({ name, action: 'KEEP', reasons: ['Pxx备忘'], app });
+      continue;
+    }
+    if (OWNER_MEMO.test(name) && !OWNER_LEDGER.test(name)) {
+      rows.push({
+        name,
+        action: 'KEEP',
+        reasons: ['个人备忘'],
+        app,
+        owner: name.slice(0, -3),
+      });
+      continue;
+    }
     if (/^P\d/.test(name)) {
-      rows.push({ name, action: 'KEEP', reasons: ['历史Pxx只读'], app });
+      if (!includePxx) {
+        rows.push({ name, action: 'KEEP', reasons: ['历史Pxx（需 --include-pxx）'], app });
+        continue;
+      }
+      const abs = resolve(taskDir, name);
+      const text = readFileSync(abs, 'utf8');
+      const reasons = [];
+      if (hasOpenStatus(text)) reasons.push('未完成状态');
+      if (active.has(name) || taskMd.includes(name)) reasons.push('仍在TASK引用');
+      const age = lastCommitAgeDays(abs);
+      if (days > 0) {
+        if (age == null) reasons.push('无git提交记录');
+        else if (age < days) reasons.push(`距上次提交${age}天(<${days})`);
+      }
+      const canDelete =
+        !hasOpenStatus(text) &&
+        !active.has(name) &&
+        !taskMd.includes(`](./${name})`) &&
+        (days === 0 || (age != null && age >= days));
+      rows.push({
+        name,
+        app,
+        age,
+        action: canDelete ? 'DELETE' : 'KEEP',
+        reasons: canDelete
+          ? [`可删Pxx：全收口+不在活跃板${days > 0 ? `+≥${days}天` : ''}`]
+          : reasons.length
+            ? reasons
+            : ['保留'],
+        abs,
+      });
       continue;
     }
     const ownerMatch = name.match(OWNER_LEDGER);
@@ -108,20 +171,21 @@ function analyzeApp({ app, taskDir }, { owner, days }) {
     const abs = resolve(taskDir, name);
     const text = readFileSync(abs, 'utf8');
     const reasons = [];
-    const openMatches = text.match(new RegExp(OPEN_STATUS_ROW.source, 'gm')) ?? [];
-    if (openMatches.length) reasons.push(`未完成状态×${openMatches.length}`);
+    const open = hasOpenStatus(text);
+    if (open) reasons.push('未完成状态');
     if (active.has(name)) reasons.push('仍在TASK活跃看板');
     if (FORCED_THEME_FILES.has(name)) reasons.push('主题续作强制表保留');
     const age = lastCommitAgeDays(abs);
-    if (age == null) reasons.push('无git提交记录');
-    else if (age < days) reasons.push(`距上次提交${age}天(<${days})`);
+    if (days > 0) {
+      if (age == null) reasons.push('无git提交记录');
+      else if (age < days) reasons.push(`距上次提交${age}天(<${days})`);
+    }
 
     const canDelete =
-      openMatches.length === 0 &&
+      !open &&
       !active.has(name) &&
       !FORCED_THEME_FILES.has(name) &&
-      age != null &&
-      age >= days;
+      (days === 0 || (age != null && age >= days));
 
     rows.push({
       name,
@@ -129,7 +193,9 @@ function analyzeApp({ app, taskDir }, { owner, days }) {
       owner: ownerMatch[1],
       age,
       action: canDelete ? 'DELETE' : 'KEEP',
-      reasons: canDelete ? [`可删：全收口+不在活跃板+≥${days}天`] : reasons,
+      reasons: canDelete
+        ? [`可删：全收口+不在活跃板${days > 0 ? `+≥${days}天` : ''}（删前请蒸馏个人备忘）`]
+        : reasons,
       abs,
     });
   }
@@ -141,11 +207,9 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   const appDirs = listAppTaskDirs(args.app);
   const allRows = [];
-  const byApp = [];
 
   for (const dir of appDirs) {
     const result = analyzeApp(dir, args);
-    byApp.push(result);
     allRows.push(...result.rows);
   }
 
@@ -153,11 +217,15 @@ function main() {
   const scope = [
     args.app ? `app=${args.app}` : 'apps/*',
     args.owner ? `owner=${args.owner}` : '全员',
-    `阈值≥${args.days}天`,
+    args.days > 0 ? `龄期≥${args.days}天` : '开账即清（days=0）',
+    args.includePxx ? '含Pxx' : '不含Pxx',
   ].join('，');
 
   process.stdout.write(
     `taskledger cleanup（${scope}）：候选 ${deletable.length} / 扫描 ${allRows.length}\n`,
+  );
+  process.stdout.write(
+    '提示：--apply 前请蒸馏长期约定到各 app docs/task 下的 {owner}.md（禁止已归档索引/已用最大序号）。\n',
   );
 
   const printable = args.owner
@@ -181,13 +249,13 @@ function main() {
         ...new Set(deletable.map((r) => `${r.app}/docs/task/TASK.md`)),
       ];
       process.stdout.write(
-        `请同步编辑：${touched.join('、')}（去掉对已删文件的链接，含「已收口」）。\n`,
+        `请同步编辑：${touched.join('、')}（去掉对已删文件的链接）；并确认个人备忘已更新。\n`,
       );
     }
   }
 
   if (deletable.length === 0) {
-    process.stdout.write('台账清理：无满期限可删项。\n');
+    process.stdout.write('台账清理：无可删项。\n');
   }
 
   process.exitCode = 0;

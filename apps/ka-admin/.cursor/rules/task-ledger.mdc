@@ -1,37 +1,42 @@
 ---
-description: ka-admin 任务台账（精简）— {owner}{seq}-{slug}、按人/状态活跃看板、开账前清理、统一 waitConfirm
+description: ka-admin 任务台账（精简）— {owner}{seq}-{slug}、按人/状态活跃看板、开账前归档、统一 waitConfirm
 alwaysApply: true
 ---
 
 # 任务台账（ka-admin · 精简）
 
-> 完整版（waitConfirm 模板、上游增量 Skill、验收清单）：`docs/best-practice/rule-task-ledger/`。  
+> 完整版：`docs/best-practice/rule-task-ledger/`；归档细则：`.cursor/skills/task-ledger-archive/SKILL.md`。  
 > 台账目录：`apps/ka-admin/docs/task/`。  
 > 与完整版差异：库仓演示可不落地 wait 目录；启用时统一 `docs/waitConfirm/<owner>/`，**不要** waitRD。
 
 ## 何时登记
 
-用户说「实现 / 开发 / 优化 / 修复」且触及 **ka-admin 业务页/组件/Mock** → **先**建 `docs/task/{id}.md` 并（若仍活跃）写入 `TASK.md` **本人章节**，**再**编码。  
+用户说「实现 / 开发 / 优化 / 修复」且触及 **ka-admin 业务页/组件/Mock** → **先**建台账 `{id}.md`（台账目录） 并（若仍活跃）写入 `TASK.md` **本人章节**，**再**编码。  
 纯文档、纯样式 token、与业务无关的基建可跳过台账。
 
-## 开新台账前 · 本人清理（强制）
+## 开新台账前 · 本人归档（强制）
 
-取新 `{owner}{seq}-{slug}` **之前**，在仓根执行：
+取新 `{owner}{seq}-{slug}` **之前**：
+
+1. 按 [task-ledger-archive](../../../../.cursor/skills/task-ledger-archive/SKILL.md)：扫描本 app 台账目录下 `{owner}{数字}-*.md`，蒸馏长期约定到个人备忘 `{owner}.md`（无则创建；同目录），**禁止**「已归档索引」「已用最大序号」。
+2. 再跑巡检（默认可立刻删已收口项，不要求满 30 天）：
 
 ```bash
 node scripts/check-task-ledger-cleanup.mjs --app ka-admin --owner <owner>
 # 或扫全部 apps：node scripts/check-task-ledger-cleanup.mjs --owner <owner>
+# 更严巡检可加 --days 30；用户明确清历史 P 时加 --include-pxx
 ```
 
-| 可删条件（同时满足） | 说明 |
+| 可删条件（默认同时满足） | 说明 |
 | --- | --- |
-| `{owner}{seq}-{slug}.md` | **禁止**删 `TASK.md`、历史 `Pxx-*.md` |
+| `{owner}{seq}-{slug}.md` | **禁止**删 `TASK.md`、个人备忘 `{owner}.md`、`_pxx.md` |
 | 文件内无 `⭕️`/`⚠️`/`⛔️` | 仅剩 `✅`/`❎` |
 | 不在 `TASK.md` 活跃板 ⭕️/⚠️/⛔️ 表 | |
-| 距该文件最近一次 git 提交 ≥ **30 天** | |
 | 非强制续作主题现行文件 | 除非用户结案 |
+| （可选）`--days N` | 开账默认 `0`；定时巡检可用 30 |
 
-有可删 → 先删再开新账。无可删 → 回复注明「台账清理：无满 30 天可删项」。
+有可删 → **先记备忘再删**，并清 `TASK.md` 死链，再开新账。无可删 → 注明「台账清理：无可删项」。  
+用户要求「干净开局 / 含 Pxx」→ 可加 `--include-pxx`，P 必要约定写入 `_pxx.md`。
 
 ## 任务 ID
 
@@ -39,12 +44,13 @@ node scripts/check-task-ledger-cleanup.mjs --app ka-admin --owner <owner>
 | --- | --- |
 | 格式 | `{owner}{seq}-{slug}`（例：`koujianfeng1-batch-select`） |
 | `owner` | `git config user.name` → 小写、仅 `[a-z0-9]` |
-| `seq` | 扫本 app `docs/task/{owner}{数字}-*.md`，取 owner 后、第一个 `-` 前数字，最大 + 1 |
+| `seq` | 扫本 app 台账目录现存 `{owner}{数字}-*.md` 最大数字 + 1；**无则从 1**（删光后允许重号） |
 | `slug` | 英文 kebab，2～4 词；禁止空 slug、禁止中文 |
-| **禁止** | 全局 `Pnn` / `Pxx`；**禁止**无 slug 的 `{owner}{seq}.md` |
+| **禁止** | 全局 `Pnn` / `Pxx`；**禁止**无 slug 的 `{owner}{seq}.md`（与个人备忘 `{owner}.md` 不同） |
+| **个人备忘** | 个人备忘 `{owner}.md`（台账目录内）：长期约定；不进活跃看板 |
 | 子任务 | `{id}-01`、`{id}-02` |
 
-历史 `Pxx-*` / 无 slug 文件只读保留，继续收口改原文件。
+历史 `Pxx-*` 默认只读；用户明确清档时可删入 `_pxx.md` 备忘，**禁止**再开新 `Pnn`。
 
 ## `TASK.md`：按人 → 按状态（仅活跃）
 
@@ -63,7 +69,7 @@ node scripts/check-task-ledger-cleanup.mjs --app ka-admin --owner <owner>
 ```
 
 - **只改自己的 `## {owner}`**；没有则在文件**末尾**新建整节
-- `✅` / `❎` → 更新 `{id}.md` 后 **从看板删行**（文件可留档，满期可按上节清理）
+- `✅` / `❎` → 更新 `{id}.md` 后 **从看板删行**（文件可留档，开账前可归档删除）
 - 禁止改别人的节、禁止把索引当编年史
 
 ## 状态符号
