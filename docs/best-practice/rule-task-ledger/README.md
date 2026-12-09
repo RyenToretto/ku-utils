@@ -35,7 +35,7 @@
 
 用户说「实现 / 开发 / 优化 / 修复」等 → **先**建台账 `{id}.md`（台账目录）（活跃则登记 `TASK.md`），**再**编码。  
 一次任务一次 commit；收工更新 `{id}.md` 并从活跃索引移除。  
-Commit：`type(<app>): 中文摘要`，scope 用 app / 包名（受 commitlint `scope-enum` 约束），**不**把任务 ID 当 scope；任务 ID `{id}[-nn]` 写进 subject 末尾括号或 body。
+Commit：`type(<app>): 中文摘要`（括号是 app / 包名，不是提交人；受 commitlint `scope-enum` 约束）。**禁止** owner / 任务 ID 当 scope；台账追溯优先 body `Refs: {id}[-nn]`。
 
 ### 开新台账前 · 本人归档（强制）
 

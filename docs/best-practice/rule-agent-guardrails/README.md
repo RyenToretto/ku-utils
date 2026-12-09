@@ -26,7 +26,7 @@
 4. 仅在用户说「按你默认继续」或上下文可唯一推断时才可自选默认，且须点名默认与理由。
 5. 仅在用户要求时 commit / push / 改 git config；不默认 `--no-verify`。
 6. 高风险：全量删文件、改 CI 密钥、生产配置 —— 先说明再执行。
-7. 对话与 commit 描述用中文（团队约定时）。
+7. 对话与 commit 描述用中文（团队约定时）；commit 括号 scope 填包/app 名（见 [rule-commit-message](../rule-commit-message/)），禁止提交人 / 任务 ID。
 8. 不主动泄露 `.env`、凭证；发现误提交要警示。
 
 ## 本仓落点

@@ -26,8 +26,9 @@ alwaysApply: false
 - 遵循语义化版本：patch（修复）/ minor（新功能）/ major（破坏性变更）
 
 ## Commit 规范
-- 格式：`type(scope): 中文描述`
+- 格式：`type(scope): 中文描述`（括号是**包 / app**，不是提交人；作者看 git author）
 - type: feat / fix / docs / style / refactor / perf / test / build / ci / chore / revert / release（保持英文）
-- scope: 包名或 app 名（如 utils / hooks / kv3-admin），列表以 `commitlint.config.js` 为准
+- scope: 包名或 app 名（如 utils / hooks / kv3-admin），列表以 `commitlint.config.js` 为准；**禁止** owner / 任务 ID 当 scope
+- 台账追溯：body `Refs: {owner}{seq}-{slug}`（可选）
 - 描述部分**必须**使用中文，例如：`feat(utils): 新增日期格式化函数`；body 和 footer 也用中文
 - 细则见 `commit-message.mdc`

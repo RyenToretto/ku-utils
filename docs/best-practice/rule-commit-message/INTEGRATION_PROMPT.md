@@ -12,10 +12,10 @@
 
 ## 规则正文必须包含
 
-- 格式：`type(scope): 中文描述`
+- 格式：`type(scope): 中文描述`（括号是模块/包/app，不是提交人）
 - type 列表与含义
-- scope 约定（按本仓包名/目录列出）
-- 至少 3 个正确示例、1 个错误示例（英文 subject）
+- scope 约定（按本仓包名/目录列出）；**禁止** owner / 任务 ID 当 scope；台账可用 body `Refs:`
+- 至少 3 个正确示例、1 个错误示例（英文 subject；另含「作者当 scope」反例更佳）
 - **禁止** `Co-authored-by: Cursor <cursoragent@cursor.com>` 等 AI 署名 trailer；建议用 commitlint 自定义规则硬拦
 
 ## 约束

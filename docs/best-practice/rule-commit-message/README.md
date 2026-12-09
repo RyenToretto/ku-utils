@@ -22,11 +22,17 @@
 
 ```
 type(scope): 中文描述
+
+可选正文。
+Refs: {owner}{seq}-{slug}
 ```
+
+> 括号内是**改动范围（包 / app）**，不是提交人；作者看 git author。
 
 - `type` / `scope` 英文；**描述必须中文**。
 - 常用 type：`feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert` `release`。
 - scope：包名或 app 名（如 `utils` / `kv3-admin` / `skin`），以 commitlint `scope-enum` 为准（本仓为警告级）；新包同步加入；无明确 scope 可省略括号。
+- **禁止** owner / 裸任务序号 / 整段任务 ID 当 scope；台账追溯用 body `Refs:`。
 - **强制边界写实**：commitlint 硬拒绝 type 枚举、header > 100、subject 首字母大写、AI 署名 trailer；**中文描述没有脚本校验，靠约定**——规则里不得声称 hook 会拦英文。
 - Agent **仅在用户明确要求提交时** 才 commit。
 - 禁止 `--no-verify`（除非用户明确要求）。

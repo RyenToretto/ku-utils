@@ -92,5 +92,9 @@ node scripts/check-task-ledger-cleanup.mjs --app kr-admin --owner <owner>
 
 ## Commit
 
-Commit：`type(kr-admin): 中文摘要`（scope 用 app 名，受 commitlint `scope-enum` 约束），任务 ID `{id}[-nn]` 写进 subject 末尾括号或 body，例：`feat(kr-admin): 表外全选 Demo（koujianfeng1-batch-select-01）`。  
+> 括号内是 **app / 包名 scope**，不是提交人（git author 已记录）。
+
+`type(kr-admin): 中文摘要`（scope 用 app 名，受 commitlint `scope-enum` 约束；跨包则用主要落点包名）。  
+**禁止** owner / 裸 `koujianfeng1` / 整段任务 ID 当 scope。  
+台账追溯优先 body：`Refs: {id}[-nn]`。  
 每个任务一次 commit；不 push 除非用户要求。

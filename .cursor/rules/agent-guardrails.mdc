@@ -31,4 +31,4 @@ alwaysApply: true
 
 ## 协作语言
 
-- 对话与 commit subject 使用中文（本仓约定）
+- 对话与 commit subject 使用中文（本仓约定）；commit 括号 scope 填包/app 名（见 `commit-message.mdc`），禁止提交人 / 任务 ID
