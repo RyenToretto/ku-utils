@@ -28,7 +28,7 @@ function single(value: DoSelectorValue) {
     <nz-alert
       nzType="warning"
       nzShowIcon
-      nzMessage="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxSelector。"
+      nzMessage="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxPopoverSelector。"
     />
 
     <nz-card

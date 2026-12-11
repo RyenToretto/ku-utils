@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import maps from '@/maps';
 import { requestEditClazzManage, type ClazzManageRow } from '@/modules/_example/clazzManage/_api';
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector';
 import {
   toSchoolPickFromRef,
   type SchoolSelectorValue,
@@ -108,7 +108,7 @@ export default function DialogEditClazzManage({
           label="所属学校"
           rules={[{ required: true, message: '请选择所属学校' }]}
         >
-          <SchoolSelector />
+          <SchoolPopoverSelector />
         </Form.Item>
       </Form>
     </Modal>

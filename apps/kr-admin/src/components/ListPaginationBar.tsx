@@ -12,6 +12,9 @@ export type ListPaginationBarProps = {
   onSizeChange: (size: number) => void;
   /** 传入即显示刷新按钮（对齐 kv3 BasePagination enable-refresh） */
   onRefresh?: () => void;
+  /** 紧凑态（简易弹层底栏）：refresh + 共 N 条 + 翻页，无 jumper / sizes */
+  compact?: boolean;
+  className?: string;
 };
 
 type JumperProps = {
@@ -58,6 +61,8 @@ export function ListPaginationBar({
   onPageChange,
   onSizeChange,
   onRefresh,
+  compact = false,
+  className,
 }: ListPaginationBarProps) {
   const showPager = total > 0;
   if (!showPager && !onRefresh) return null;
@@ -66,13 +71,16 @@ export function ListPaginationBar({
 
   return (
     <div
-      className="table-pagination-bar"
+      className={['table-pagination-bar', compact ? 'is-compact' : '', className]
+        .filter(Boolean)
+        .join(' ')}
       role="navigation"
       aria-label="分页导航"
     >
       {onRefresh ? (
         <Button
           className="do-pagination-refresh"
+          size={compact ? 'small' : undefined}
           icon={<SyncOutlined />}
           loading={loading}
           aria-label="刷新"
@@ -86,22 +94,27 @@ export function ListPaginationBar({
             current={pageNum}
             pageSize={pageSize}
             total={total}
+            size={compact ? 'small' : undefined}
             showSizeChanger={false}
             showTotal={(t) => `共 ${t} 条`}
             onChange={onPageChange}
           />
-          <PaginationJumper
-            current={pageNum}
-            pageCount={pageCount}
-            onJump={onPageChange}
-          />
-          <Select
-            className="do-pagination-sizes"
-            aria-label="每页条数"
-            value={pageSize}
-            options={pageSizeOptions.map((s) => ({ value: Number(s), label: `${s}条/页` }))}
-            onChange={onSizeChange}
-          />
+          {compact ? null : (
+            <>
+              <PaginationJumper
+                current={pageNum}
+                pageCount={pageCount}
+                onJump={onPageChange}
+              />
+              <Select
+                className="do-pagination-sizes"
+                aria-label="每页条数"
+                value={pageSize}
+                options={pageSizeOptions.map((s) => ({ value: Number(s), label: `${s}条/页` }))}
+                onChange={onSizeChange}
+              />
+            </>
+          )}
         </>
       ) : null}
     </div>

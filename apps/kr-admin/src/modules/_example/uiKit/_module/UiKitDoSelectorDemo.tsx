@@ -35,7 +35,7 @@ export default function UiKitDoSelectorDemo() {
         type="warning"
         showIcon
         closable={false}
-        message="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxSelector。"
+        message="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxPopoverSelector。"
       />
 
       <Card

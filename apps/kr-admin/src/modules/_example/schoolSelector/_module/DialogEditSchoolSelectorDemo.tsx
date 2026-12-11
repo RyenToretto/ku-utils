@@ -1,7 +1,7 @@
 import { Form, Input, Modal } from 'antd';
 import { useEffect } from 'react';
 
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 import { message } from '@/plugins/antdApp';
 
@@ -89,13 +89,13 @@ export default function DialogEditSchoolSelectorDemo({
           name="schoolSingle"
           rules={[{ required: true, message: '请选择学校' }]}
         >
-          <SchoolSelector />
+          <SchoolPopoverSelector />
         </Form.Item>
         <Form.Item
           label="学校（多选）"
           name="schoolMulti"
         >
-          <SchoolSelector multiple />
+          <SchoolPopoverSelector multiple />
         </Form.Item>
       </Form>
     </Modal>

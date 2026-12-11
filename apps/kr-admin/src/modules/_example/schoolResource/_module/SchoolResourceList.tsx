@@ -1,7 +1,8 @@
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
-import { Button, Empty, Input, Radio, Table } from 'antd';
+import { Alert, Button, Empty, Input, Radio, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import DialogEditSchoolResource from './DialogEditSchoolResource';
 
@@ -15,7 +16,7 @@ import TableWrap from '@/components/TableWrap';
 import { useAdminTableMaxHeight } from '@/composables/useAdminTableMaxHeight';
 import { useFlexColumns } from '@/composables/useFlexColumns';
 import { useRowSelector } from '@/composables/useRowSelector';
-import { useTableQuery } from '@/composables/useTableQuery';
+import { MAX_PAGE_SIZE, useTableQuery } from '@/composables/useTableQuery';
 import maps from '@/maps';
 import {
   requestBatchSwitchSchoolResource,
@@ -29,10 +30,19 @@ import {
 } from '@/modules/_example/schoolResource/_map/schoolStatus';
 import { message, modal } from '@/plugins/antdApp';
 
+/** 弹层分页已挪到底栏，表体可略高 */
+const POPOVER_TABLE_MAX_HEIGHT = 260;
+
 export type SchoolResourceListProps = {
   enableSelector?: boolean;
   isMultiple?: boolean;
   inDialog?: boolean;
+  /** 简易弹层：同表点选，隐藏写操作列与备注/时间等次要列 */
+  inPopover?: boolean;
+  /** false 时不分页，一次拉满（仍走同一 List） */
+  paginated?: boolean;
+  /** 弹层底栏分页挂载点（CSS 选择器，如 `#school-popover-pager-xxx`） */
+  popoverPagerTo?: string;
   /** 选择器模式回显的已选行 */
   checkedRows?: SchoolResourceRow[];
   lockEnabledStatus?: boolean;
@@ -46,6 +56,9 @@ export default function SchoolResourceList({
   enableSelector = false,
   isMultiple = true,
   inDialog = false,
+  inPopover = false,
+  paginated = true,
+  popoverPagerTo,
   checkedRows,
   lockEnabledStatus = false,
   defaultPageSize,
@@ -55,10 +68,17 @@ export default function SchoolResourceList({
 }: SchoolResourceListProps) {
   const status = maps.example.schoolResource.schoolStatus;
   const statusFilterLocked = enableSelector && lockEnabledStatus;
-  const pageClass = inDialog ? 'page-school-resource-list in-dialog' : 'page-school-resource-list';
-  const resolvedDefaultPageSize = defaultPageSize ?? 10;
+  const pageClass = [
+    'page-school-resource-list',
+    inDialog ? 'in-dialog' : '',
+    inPopover ? 'in-popover' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const resolvedDefaultPageSize = paginated ? (defaultPageSize ?? 10) : MAX_PAGE_SIZE;
   const pageSizeOptions =
-    inDialog && defaultPageSize === 5 ? ['5', '10', '20'] : ['10', '20', '50'];
+    !inPopover && inDialog && defaultPageSize === 5 ? ['5', '10', '20'] : ['10', '20', '50'];
+  const [pagerHost, setPagerHost] = useState<HTMLElement | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
   const [editRow, setEditRow] = useState<SchoolResourceRow | null>(null);
@@ -91,6 +111,10 @@ export default function SchoolResourceList({
       }>,
     transformQuery: (q) => {
       if (statusFilterLocked) q.status = SCHOOL_STATUS_ENABLED;
+      if (!paginated) {
+        q.pageNum = 1;
+        q.pageSize = MAX_PAGE_SIZE;
+      }
       return q;
     },
     onLoaded: () => onLoaded?.(),
@@ -110,10 +134,20 @@ export default function SchoolResourceList({
     if (enableSelector) void search(true);
   }, [enableSelector]);
 
+  /** 弹层分页挂到壳层底栏「重置」右侧：宿主在 List 之后才进 DOM，故挂载后再解析 */
+  useEffect(() => {
+    if (!inPopover || !paginated || !popoverPagerTo) {
+      setPagerHost(null);
+      return;
+    }
+    setPagerHost(document.querySelector<HTMLElement>(popoverPagerTo));
+  }, [inPopover, paginated, popoverPagerTo]);
+
   const pageSelector = inDialog
     ? '.page-school-resource-list.in-dialog'
     : '.page-school-resource-list';
-  const maxHeight = useAdminTableMaxHeight(pageSelector, inDialog ? 360 : 400);
+  const adminMaxHeight = useAdminTableMaxHeight(pageSelector, inDialog ? 360 : 400);
+  const maxHeight = inPopover ? POPOVER_TABLE_MAX_HEIGHT : adminMaxHeight;
 
   function handleReset() {
     void reset({
@@ -161,7 +195,7 @@ export default function SchoolResourceList({
     }
   }
 
-  const columns: ColumnsType<SchoolResourceRow> = [
+  const baseColumns: ColumnsType<SchoolResourceRow> = [
     createSelectColumn(selector, { multiple: isMultiple }),
     {
       title: '学校名称',
@@ -195,6 +229,9 @@ export default function SchoolResourceList({
         />
       ),
     },
+  ];
+
+  const extraColumns: ColumnsType<SchoolResourceRow> = [
     {
       title: '备注',
       dataIndex: 'remark',
@@ -265,7 +302,34 @@ export default function SchoolResourceList({
     },
   ];
 
+  const columns = inPopover ? baseColumns : [...baseColumns, ...extraColumns];
   const flexColumns = useFlexColumns(columns, pageSelector);
+
+  const paginationBar: ReactNode = (
+    <ListPaginationBar
+      pageNum={listFilters.pageNum || 1}
+      pageSize={listFilters.pageSize || resolvedDefaultPageSize}
+      total={tableTotal}
+      loading={tableLoading}
+      pageSizeOptions={pageSizeOptions}
+      onPageChange={(p) => void handlePageChange(p)}
+      onSizeChange={(size) => void handleSizeChange(size)}
+      onRefresh={() => void search(false)}
+    />
+  );
+  const popoverPagerBar: ReactNode = (
+    <ListPaginationBar
+      compact
+      className="school-resource-popover-pager"
+      pageNum={listFilters.pageNum || 1}
+      pageSize={listFilters.pageSize || resolvedDefaultPageSize}
+      total={tableTotal}
+      loading={tableLoading}
+      onPageChange={(p) => void handlePageChange(p)}
+      onSizeChange={(size) => void handleSizeChange(size)}
+      onRefresh={() => void search(false)}
+    />
+  );
 
   return (
     <div className={pageClass}>
@@ -312,8 +376,25 @@ export default function SchoolResourceList({
         </div>
       </DoFilterPanel>
 
+      {inPopover && isMultiple ? (
+        <div className="school-resource-popover-picked">已勾 {selectRows.length} 所</div>
+      ) : null}
+
+      {!paginated && tableTotal > tableData.length ? (
+        <Alert
+          className="school-resource-truncate-tip"
+          type="warning"
+          showIcon
+          message={`当前仅加载前 ${tableData.length} 条（共 ${tableTotal} 条），请开启分页或缩小筛选`}
+        />
+      ) : null}
+
       <TableWrap
-        className={inDialog ? 'drawer-pick-table-wrap' : undefined}
+        className={
+          [inDialog ? 'drawer-pick-table-wrap' : '', inPopover ? 'popover-pick-table-wrap' : '']
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
         enableDoHeader={!enableSelector}
         batch={
           !enableSelector ? (
@@ -344,24 +425,14 @@ export default function SchoolResourceList({
             </div>
           ) : null
         }
-        footer={
-          <ListPaginationBar
-            pageNum={listFilters.pageNum || 1}
-            pageSize={listFilters.pageSize || resolvedDefaultPageSize}
-            total={tableTotal}
-            loading={tableLoading}
-            pageSizeOptions={pageSizeOptions}
-            onPageChange={(p) => void handlePageChange(p)}
-            onSizeChange={(size) => void handleSizeChange(size)}
-            onRefresh={() => void search(false)}
-          />
-        }
+        footer={paginated && !inPopover ? paginationBar : null}
       >
         <Table
           className={[
             'do-inner-scroller',
             'page-table',
-            inDialog ? 'school-resource-pick-table' : '',
+            inDialog || inPopover ? 'school-resource-pick-table' : '',
+            inPopover ? 'school-resource-popover-table' : '',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -405,12 +476,17 @@ export default function SchoolResourceList({
         />
       </TableWrap>
 
-      <DialogEditSchoolResource
-        open={editOpen}
-        row={editRow}
-        onClose={() => setEditOpen(false)}
-        onSuccess={() => void search(false)}
-      />
+      {/* 弹层态：分页 portal 到壳层底栏「重置」右侧，避免与表体抢高度 */}
+      {paginated && inPopover && pagerHost ? createPortal(popoverPagerBar, pagerHost) : null}
+
+      {inPopover ? null : (
+        <DialogEditSchoolResource
+          open={editOpen}
+          row={editRow}
+          onClose={() => setEditOpen(false)}
+          onSuccess={() => void search(false)}
+        />
+      )}
     </div>
   );
 }

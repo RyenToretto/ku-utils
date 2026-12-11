@@ -58,7 +58,7 @@
             label="所属学校"
             prop="schoolPick"
           >
-            <SchoolSelector v-model="clazzForm.schoolPick" />
+            <SchoolPopoverSelector v-model="clazzForm.schoolPick" />
           </el-form-item>
         </el-form>
       </div>
@@ -83,7 +83,7 @@ import { computed, reactive, ref } from 'vue';
 
 import { requestEditClazzManage } from '@/modules/_example/clazzManage/_api';
 import { CLAZZ_STATUS_ENABLED } from '@/modules/_example/clazzManage/_map/clazzStatus';
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector.vue';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector.vue';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 import type { FormInstance, FormRules } from '@/types/element-ui-form';
 

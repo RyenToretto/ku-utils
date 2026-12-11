@@ -6,7 +6,7 @@ import DialogEditSchoolSelectorDemo, {
 } from './_module/DialogEditSchoolSelectorDemo';
 
 import DoFilterPanel from '@/components/DoFilterPanel';
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 
 function formatMultiLabels(list: SchoolSelectorValue[]) {
@@ -71,7 +71,7 @@ export default function SchoolSelectorDemoLayer() {
         >
           <div className="do-filter-field">
             <span className="do-filter-field-label do-filter-field-label-wide">学校（单选）</span>
-            <SchoolSelector
+            <SchoolPopoverSelector
               value={schoolSingle}
               onChange={(v) => setSchoolSingle(v && !Array.isArray(v) ? v : null)}
               placeholder="请选择学校"
@@ -79,12 +79,13 @@ export default function SchoolSelectorDemoLayer() {
           </div>
           <div className="do-filter-field">
             <span className="do-filter-field-label do-filter-field-label-wide">学校（多选）</span>
-            <SchoolSelector
+            <SchoolPopoverSelector
               value={schoolMulti}
               onChange={(v) => setSchoolMulti(Array.isArray(v) ? v : [])}
               multiple
               placeholder="请选择学校（可多选）"
               defaultPageSize={5}
+              popoverPageSize={5}
             />
           </div>
         </DoFilterPanel>

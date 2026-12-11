@@ -14,7 +14,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 
-import { SchoolSelector } from '@/modules/_example/schoolResource/_module/school-selector';
+import { SchoolPopoverSelector } from '@/modules/_example/schoolResource/_module/school-popover-selector';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 import { notBlank, requiredPick } from '@/utils/validators';
 
@@ -27,7 +27,7 @@ export type SchoolSelectorDemoForm = {
 
 @Component({
   selector: 'ka-dialog-edit-school-selector-demo',
-  imports: [NzFormModule, NzInputModule, NzModalModule, ReactiveFormsModule, SchoolSelector],
+  imports: [NzFormModule, NzInputModule, NzModalModule, ReactiveFormsModule, SchoolPopoverSelector],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nz-modal
@@ -81,13 +81,13 @@ export type SchoolSelectorDemoForm = {
               学校（单选）
             </nz-form-label>
             <nz-form-control nzErrorTip="请选择学校">
-              <ka-school-selector formControlName="schoolSingle" />
+              <ka-school-popover-selector formControlName="schoolSingle" />
             </nz-form-control>
           </nz-form-item>
           <nz-form-item>
             <nz-form-label nzFlex="120px">学校（多选）</nz-form-label>
             <nz-form-control>
-              <ka-school-selector
+              <ka-school-popover-selector
                 formControlName="schoolMulti"
                 [multiple]="true"
               />

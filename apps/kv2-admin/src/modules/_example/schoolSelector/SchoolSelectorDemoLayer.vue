@@ -13,17 +13,18 @@
           @submit.prevent
         >
           <el-form-item label="学校（单选）">
-            <SchoolSelector
+            <SchoolPopoverSelector
               v-model="listFilters.schoolSingle"
               placeholder="请选择学校"
             />
           </el-form-item>
           <el-form-item label="学校（多选）">
-            <SchoolSelector
+            <SchoolPopoverSelector
               v-model="listFilters.schoolMulti"
               multiple
               placeholder="请选择学校（可多选）"
               :default-page-size="5"
+              :popover-page-size="5"
             />
           </el-form-item>
         </el-form>
@@ -75,7 +76,7 @@ import { reactive, ref } from 'vue';
 
 import DialogEditSchoolSelectorDemo from './_module/DialogEditSchoolSelectorDemo.vue';
 
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector.vue';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector.vue';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 
 const listFilters = reactive<{

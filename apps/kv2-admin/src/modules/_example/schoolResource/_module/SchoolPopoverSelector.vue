@@ -1,21 +1,21 @@
 <template>
   <div
     ref="rootRef"
-    class="school-selector"
+    class="school-popover-selector"
     :class="{ 'is-empty': isEmpty, 'is-multiple': isMultiple }"
     @mouseenter="onHoverEnter"
     @mouseleave="onHoverLeave"
   >
     <el-select
       ref="selectRef"
-      class="school-selector-trigger"
+      class="school-popover-selector-trigger"
       :value="selectModel"
       :multiple="isMultiple"
       :clearable="clearable"
       :disabled="disabled"
       :placeholder="placeholder || '请选择学校'"
       :collapse-tags="isMultiple"
-      popper-class="school-selector-dropdown"
+      popper-class="school-popover-selector-dropdown"
       @visible-change="onVisibleChange"
       @clear="clearValue"
       @remove-tag="onRemoveTag"
@@ -27,6 +27,18 @@
         :value="item.id"
       />
     </el-select>
+
+    <button
+      v-if="!disabled"
+      type="button"
+      class="school-popover-selector-batch-ico"
+      :class="{ 'is-active': drawerOpened }"
+      title="完整选择"
+      aria-label="完整选择"
+      @click.stop="openDrawer"
+    >
+      <i class="el-icon-s-operation" />
+    </button>
 
     <div
       v-show="tagsPanelVisible"
@@ -48,21 +60,35 @@
       </el-tag>
     </div>
 
+    <DialogPopoverSchoolResource
+      ref="popoverSelectRef"
+      :multiple="isMultiple"
+      :lock-enabled-status="lockEnabledStatus"
+      :default-page-size="popoverPageSize"
+      :paginated="paginated"
+      @change="onPickerChange"
+      @close="popoverOpened = false"
+    />
+
     <DialogSelectSchoolResource
       ref="dialogSelectRef"
       :multiple="isMultiple"
       :lock-enabled-status="lockEnabledStatus"
       :default-page-size="defaultPageSize"
+      :paginated="paginated"
       @change="onPickerChange"
+      @close="drawerOpened = false"
     />
   </div>
 </template>
 
 <script setup lang="ts">
+import { PopupManager } from 'element-ui/lib/utils/popup';
 import { computed, nextTick, onBeforeUnmount, ref, type CSSProperties } from 'vue';
 
 import type { SchoolResourceRow } from '../_api';
 
+import DialogPopoverSchoolResource from './DialogPopoverSchoolResource.vue';
 import DialogSelectSchoolResource from './DialogSelectSchoolResource.vue';
 import { toSchoolPick, type SchoolSelectorValue } from './types';
 
@@ -89,6 +115,10 @@ const props = withDefaults(
     placeholder?: string;
     lockEnabledStatus?: boolean;
     defaultPageSize?: number;
+    /** 简易弹层页大小；默认 20 */
+    popoverPageSize?: number;
+    /** false：弹层 / 抽屉内 List 均不分页一次拉满 */
+    paginated?: boolean;
   }>(),
   {
     value: undefined,
@@ -98,6 +128,8 @@ const props = withDefaults(
     placeholder: undefined,
     lockEnabledStatus: true,
     defaultPageSize: undefined,
+    popoverPageSize: 20,
+    paginated: true,
   },
 );
 
@@ -108,8 +140,11 @@ const emit = defineEmits<{
 
 const rootRef = ref<HTMLElement>();
 const selectRef = ref<SelectInstance>();
+const popoverSelectRef = ref<InstanceType<typeof DialogPopoverSchoolResource>>();
 const dialogSelectRef = ref<InstanceType<typeof DialogSelectSchoolResource>>();
 const hoverActive = ref(false);
+const popoverOpened = ref(false);
+const drawerOpened = ref(false);
 const tagsPanelStyle = ref<CSSProperties>({});
 const isMultiple = computed(() => !!props.multiple);
 let showHoverTimer: ReturnType<typeof setTimeout> | null = null;
@@ -130,7 +165,13 @@ const selectedList = computed<SchoolSelectorValue[]>(() => {
 const isEmpty = computed(() => selectedList.value.length === 0);
 
 const tagsPanelVisible = computed(
-  () => isMultiple.value && !props.disabled && selectedList.value.length > 0 && hoverActive.value,
+  () =>
+    isMultiple.value &&
+    !props.disabled &&
+    selectedList.value.length > 0 &&
+    hoverActive.value &&
+    !popoverOpened.value &&
+    !drawerOpened.value,
 );
 
 const selectModel = computed<string | Array<string> | undefined>(() => {
@@ -159,7 +200,7 @@ function updateTagsPanelPosition() {
     transform: placeAbove ? 'translateY(-100%)' : undefined,
     width: `${Math.max(rect.width, 240)}px`,
     maxHeight: `${Math.max(placeAbove ? spaceAbove : spaceBelow, 0)}px`,
-    zIndex: 4000,
+    zIndex: PopupManager.nextZIndex(),
   };
 }
 
@@ -225,20 +266,43 @@ function blurSelect() {
   });
 }
 
-function openPicker() {
-  if (props.disabled) return;
+function currentPickPayload() {
   const rows = selectedList.value.map((item) => item.item);
   const ids = selectedList.value.map((item) => item.id);
+  return { ids, rows };
+}
+
+function openPopover() {
+  if (props.disabled) return;
+  hoverActive.value = false;
+  unbindPositionListeners();
+  const { ids, rows } = currentPickPayload();
+  // 已打开时 show 幂等（只重定位），避免再点输入清掉未确认勾选
+  popoverOpened.value = true;
+  void popoverSelectRef.value?.show(rootRef.value ?? null, ids, rows);
+}
+
+function openDrawer() {
+  if (props.disabled) return;
+  blurSelect();
+  popoverSelectRef.value?.hide();
+  popoverOpened.value = false;
+  hoverActive.value = false;
+  unbindPositionListeners();
+  drawerOpened.value = true;
+  const { ids, rows } = currentPickPayload();
   dialogSelectRef.value?.show(ids, rows);
 }
 
 function onVisibleChange(visible: boolean) {
   if (!visible || props.disabled) return;
   blurSelect();
-  openPicker();
+  openPopover();
 }
 
 function onPickerChange(value: SchoolResourceRow | SchoolResourceRow[] | undefined) {
+  drawerOpened.value = false;
+  popoverOpened.value = false;
   if (isMultiple.value) {
     const list = Array.isArray(value) ? value : value ? [value] : [];
     emitValue(list.map((row) => toSchoolPick(row)));
@@ -277,7 +341,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-.school-selector {
+.school-popover-selector {
   position: relative;
   display: inline-block;
   box-sizing: border-box;
@@ -287,12 +351,22 @@ onBeforeUnmount(() => {
   line-height: normal;
 }
 
-.school-selector-trigger {
+.school-popover-selector-trigger {
   width: 100%;
 
   :deep(.el-input__inner) {
     box-sizing: border-box;
     min-height: var(--el-component-size);
+    padding-right: 56px;
+  }
+
+  /* 右侧让出「完整选择」图标位：下拉箭头 / 清空按钮左移 */
+  :deep(.el-input__suffix) {
+    right: 28px;
+  }
+
+  :deep(.el-select__tags) {
+    max-width: calc(100% - 64px) !important;
   }
 
   /* Element UI 折叠 tag 容器默认 flex-wrap，长校名会把「+N」挤到第二行并撑高输入框 */
@@ -309,15 +383,40 @@ onBeforeUnmount(() => {
   }
 }
 
-.school-selector.is-empty .school-selector-trigger {
+.school-popover-selector.is-empty .school-popover-selector-trigger {
   :deep(.el-input__inner) {
     height: var(--el-component-size);
   }
 }
+
+.school-popover-selector-batch-ico {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--ku-text-placeholder, #c0c4cc);
+  font-size: 15px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.school-popover-selector-batch-ico:hover,
+.school-popover-selector-batch-ico.is-active {
+  color: var(--ku-color-primary, #409eff);
+}
 </style>
 
 <style lang="scss">
-.school-selector-dropdown {
+.school-popover-selector-dropdown {
   display: none !important;
 }
 

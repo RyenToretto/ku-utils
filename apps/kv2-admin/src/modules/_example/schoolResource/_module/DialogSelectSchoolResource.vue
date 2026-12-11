@@ -23,6 +23,7 @@
           :is-multiple="isMultiple"
           :enable-selector="true"
           :in-dialog="true"
+          :paginated="paginated"
           :enable-cache="isMultiple"
           :lock-enabled-status="lockEnabledStatus"
           :default-page-size="defaultPageSize"
@@ -63,17 +64,20 @@ const props = withDefaults(
     valueKey?: string;
     lockEnabledStatus?: boolean;
     defaultPageSize?: number;
+    paginated?: boolean;
   }>(),
   {
     multiple: false,
     valueKey: 'id',
     lockEnabledStatus: true,
     defaultPageSize: undefined,
+    paginated: true,
   },
 );
 
 const emit = defineEmits<{
   (e: 'change', value: SchoolResourceRow | SchoolResourceRow[] | undefined): void;
+  (e: 'close'): void;
 }>();
 
 const dialogVisible = ref(false);
@@ -128,6 +132,7 @@ function cancelSchoolSelect() {
 }
 
 function resetSchoolSelect() {
+  emit('close');
   nextTick(() => {
     visibleTable.value = false;
     selectorModel.value = [];

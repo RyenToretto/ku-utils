@@ -38,6 +38,7 @@ import type { SchoolResourceRow } from '@/modules/_example/schoolResource/_api';
         <ka-school-resource-list
           [enableSelector]="true"
           [inDialog]="true"
+          [paginated]="paginated()"
           [isMultiple]="isMultiple()"
           [checkedRows]="checkedRows()"
           [lockEnabledStatus]="lockEnabledStatus()"
@@ -75,6 +76,8 @@ export class DialogSelectSchoolResource {
   /** 打开时回显的已选行 */
   readonly checkedRows = input<SchoolResourceRow[]>([]);
   readonly defaultPageSize = input<number>();
+  /** false：List 不分页一次拉满 */
+  readonly paginated = input(true);
   readonly cancelled = output<void>();
   readonly confirmed = output<SchoolResourceRow | SchoolResourceRow[] | undefined>();
 

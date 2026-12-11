@@ -37,3 +37,10 @@ declare module '*.md?raw' {
   const content: string;
   export default content;
 }
+
+declare module 'element-ui/lib/utils/popup' {
+  export const PopupManager: {
+    nextZIndex: () => number;
+    zIndex: number;
+  };
+}

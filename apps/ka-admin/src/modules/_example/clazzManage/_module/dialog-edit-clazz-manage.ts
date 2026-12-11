@@ -18,7 +18,7 @@ import { NzRadioModule } from 'ng-zorro-antd/radio';
 
 import maps from '@/maps';
 import { ClazzManageApi, type ClazzManageRow } from '@/modules/_example/clazzManage/_api';
-import { SchoolSelector } from '@/modules/_example/schoolResource/_module/school-selector';
+import { SchoolPopoverSelector } from '@/modules/_example/schoolResource/_module/school-popover-selector';
 import {
   toSchoolPickFromRef,
   type SchoolSelectorValue,
@@ -33,7 +33,7 @@ import { notBlank, requiredPick } from '@/utils/validators';
     NzModalModule,
     NzRadioModule,
     ReactiveFormsModule,
-    SchoolSelector,
+    SchoolPopoverSelector,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -104,7 +104,7 @@ import { notBlank, requiredPick } from '@/utils/validators';
               所属学校
             </nz-form-label>
             <nz-form-control nzErrorTip="请选择所属学校">
-              <ka-school-selector formControlName="schoolPick" />
+              <ka-school-popover-selector formControlName="schoolPick" />
             </nz-form-control>
           </nz-form-item>
         </form>

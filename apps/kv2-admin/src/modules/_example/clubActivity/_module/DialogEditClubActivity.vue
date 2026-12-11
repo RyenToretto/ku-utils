@@ -47,7 +47,7 @@
           label="关联学校"
           prop="schoolPick"
         >
-          <SchoolSelector
+          <SchoolPopoverSelector
             v-model="clubForm.schoolPick"
             multiple
           />
@@ -71,7 +71,7 @@
 import { Message as ElMessage } from 'element-ui';
 import { computed, reactive, ref } from 'vue';
 
-import SchoolSelector from '../../schoolResource/_module/SchoolSelector.vue';
+import SchoolPopoverSelector from '../../schoolResource/_module/SchoolPopoverSelector.vue';
 import type { SchoolSelectorValue } from '../../schoolResource/_module/types';
 import { requestEditClubActivity, type ClubActivityRow } from '../_api/clubActivity';
 import { CLUB_STATUS_ENABLED } from '../_map/clubStatus';

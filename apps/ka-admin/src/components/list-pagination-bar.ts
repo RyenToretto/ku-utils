@@ -23,6 +23,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
     @if (showPager() || enableRefresh()) {
       <div
         class="table-pagination-bar"
+        [class.is-compact]="compact()"
         role="navigation"
         aria-label="分页导航"
       >
@@ -30,6 +31,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
           <button
             nz-button
             class="do-pagination-refresh"
+            [nzSize]="compact() ? 'small' : 'default'"
             aria-label="刷新"
             title="刷新"
             [nzLoading]="loading()"
@@ -44,6 +46,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
             [nzPageSize]="pageSize()"
             [nzTotal]="total()"
             [nzShowTotal]="totalTpl"
+            [nzSize]="compact() ? 'small' : 'default'"
             (nzPageIndexChange)="pageChange.emit($event)"
           />
           <ng-template
@@ -52,32 +55,34 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
           >
             共 {{ total }} 条
           </ng-template>
-          <span class="do-pagination-jump">
-            前往
-            <input
-              nz-input
-              inputmode="numeric"
-              aria-label="页码"
-              [value]="draft() ?? pageNum()"
-              (input)="onDraft($event)"
-              (blur)="commitJump()"
-              (keydown.enter)="commitJump()"
-            />
-            页
-          </span>
-          <nz-select
-            class="do-pagination-sizes"
-            aria-label="每页条数"
-            [ngModel]="pageSize()"
-            (ngModelChange)="sizeChange.emit($event)"
-          >
-            @for (size of pageSizeOptions(); track size) {
-              <nz-option
-                [nzValue]="size"
-                [nzLabel]="size + '条/页'"
+          @if (!compact()) {
+            <span class="do-pagination-jump">
+              前往
+              <input
+                nz-input
+                inputmode="numeric"
+                aria-label="页码"
+                [value]="draft() ?? pageNum()"
+                (input)="onDraft($event)"
+                (blur)="commitJump()"
+                (keydown.enter)="commitJump()"
               />
-            }
-          </nz-select>
+              页
+            </span>
+            <nz-select
+              class="do-pagination-sizes"
+              aria-label="每页条数"
+              [ngModel]="pageSize()"
+              (ngModelChange)="sizeChange.emit($event)"
+            >
+              @for (size of pageSizeOptions(); track size) {
+                <nz-option
+                  [nzValue]="size"
+                  [nzLabel]="size + '条/页'"
+                />
+              }
+            </nz-select>
+          }
         }
       </div>
     }
@@ -91,6 +96,8 @@ export class ListPaginationBar {
   readonly pageSizeOptions = input<number[]>([10, 20, 50]);
   /** true 即显示刷新按钮（对齐 kv3 BasePagination enable-refresh） */
   readonly enableRefresh = input(false);
+  /** 紧凑态（简易弹层底栏）：refresh + 共 N 条 + 翻页，无 jumper / sizes */
+  readonly compact = input(false);
   readonly pageChange = output<number>();
   readonly sizeChange = output<number>();
   readonly refresh = output<void>();

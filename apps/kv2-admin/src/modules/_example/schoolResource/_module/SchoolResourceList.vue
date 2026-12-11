@@ -1,7 +1,7 @@
 <template>
   <div
     class="page-school-resource-list"
-    :class="{ 'in-dialog': inDialog }"
+    :class="{ 'in-dialog': inDialog, 'in-popover': inPopover }"
   >
     <DoFilterPanel
       :line="1"
@@ -57,12 +57,31 @@
       </template>
     </DoFilterPanel>
 
+    <div
+      v-if="inPopover && isMultiple"
+      class="school-resource-popover-picked"
+    >
+      已勾 {{ selectRows.length }} 所
+    </div>
+
+    <el-alert
+      v-if="!paginated && tableTotal > tableData.length"
+      class="school-resource-truncate-tip"
+      type="warning"
+      :closable="false"
+      show-icon
+      :title="`当前仅加载前 ${tableData.length} 条（共 ${tableTotal} 条），请开启分页或缩小筛选`"
+    />
+
     <!--
       选择器金标：全选勾选只放在勾选列 #header（与行内 do-select-cell 同列对齐）。
       禁止塞进 TableWrap #batch / DoTableHeader。
     -->
     <TableWrap
-      :class="{ 'drawer-pick-table-wrap': inDialog }"
+      :class="{
+        'drawer-pick-table-wrap': inDialog,
+        'popover-pick-table-wrap': inPopover,
+      }"
       :enable-do-header="!enableSelector"
     >
       <template
@@ -99,7 +118,10 @@
       <el-table
         v-loading="tableLoading"
         class="do-inner-scroller page-table hide-table-border"
-        :class="{ 'school-resource-pick-table': inDialog }"
+        :class="{
+          'school-resource-pick-table': inDialog || inPopover,
+          'school-resource-popover-table': inPopover,
+        }"
         :data="tableData"
         :max-height="tableMaxHeight"
         :highlight-current-row="enableSelector && !isMultiple"
@@ -180,12 +202,14 @@
           </template>
         </el-table-column>
         <el-table-column
+          v-if="!inPopover"
           label="备注"
           prop="remark"
           min-width="140"
           show-overflow-tooltip
         />
         <el-table-column
+          v-if="!inPopover"
           label="创建时间"
           prop="createTime"
           min-width="160"
@@ -196,6 +220,7 @@
         </el-table-column>
 
         <el-table-column
+          v-if="!inPopover"
           width="140"
           fixed="right"
           class-name="ops-column"
@@ -256,7 +281,10 @@
         </template>
       </el-table>
 
-      <template #ft>
+      <template
+        v-if="paginated && !inPopover"
+        #ft
+      >
         <BasePagination
           enable-refresh
           :refresh-loading="tableLoading"
@@ -271,7 +299,29 @@
       </template>
     </TableWrap>
 
+    <!-- 弹层态：Vue2 无 Teleport，分页节点挂载后移到壳层底栏「重置」右侧 -->
+    <div
+      v-if="paginated && inPopover && popoverPagerTo"
+      ref="popoverPagerRef"
+      class="school-resource-popover-pager-slot"
+    >
+      <BasePagination
+        class="school-resource-popover-pager"
+        small
+        enable-refresh
+        layout="total, prev, pager, next"
+        :refresh-loading="tableLoading"
+        :page-num="listFilters.pageNum ?? 1"
+        :page-size="listFilters.pageSize ?? 10"
+        :total="tableTotal"
+        @page-change="handlePageChange"
+        @size-change="handleSizeChange"
+        @refresh="refresh()"
+      />
+    </div>
+
     <DialogEditSchoolResource
+      v-if="!inPopover"
       ref="dialogEditRef"
       @success="search(false)"
     />
@@ -286,6 +336,7 @@ import DialogEditSchoolResource from './DialogEditSchoolResource.vue';
 
 import { Check, Minus } from '@/components/icons/elIcons';
 import { useAdminTableMaxHeight } from '@/composables/useAdminTableMaxHeight';
+import { useDomPortal } from '@/composables/useDomPortal';
 import { useDrawerPickListMaxHeight } from '@/composables/useDrawerPickListMaxHeight';
 import { useRowSelector } from '@/composables/useRowSelector';
 import { useTableQuery } from '@/composables/useTableQuery';
@@ -305,6 +356,12 @@ const props = withDefaults(
     enableSelector?: boolean;
     isMultiple?: boolean;
     inDialog?: boolean;
+    /** 简易弹层：同表点选，隐藏写操作列与备注/时间等次要列 */
+    inPopover?: boolean;
+    /** false 时不分页，一次拉满（仍走同一 List） */
+    paginated?: boolean;
+    /** 弹层底栏分页挂载点（CSS 选择器，如 `#school-popover-pager-xxx`） */
+    popoverPagerTo?: string;
     enableCache?: boolean;
     lineKey?: string;
     checkedIds?: Array<string | number>;
@@ -315,6 +372,9 @@ const props = withDefaults(
     enableSelector: false,
     isMultiple: true,
     inDialog: false,
+    inPopover: false,
+    paginated: true,
+    popoverPagerTo: undefined,
     enableCache: false,
     lineKey: 'id',
     checkedIds: () => [],
@@ -331,11 +391,24 @@ const emit = defineEmits<{
 }>();
 
 const pageMaxHeight = useAdminTableMaxHeight('.page-school-resource-list', 400);
-const { maxHeight: drawerTableMaxHeight, remeasureAfterLayout } = useDrawerPickListMaxHeight(
-  'school-resource-pick-table',
-);
-const tableMaxHeight = computed(() =>
-  props.inDialog ? drawerTableMaxHeight.value : pageMaxHeight.value,
+const { maxHeight: drawerTableMaxHeight, remeasureAfterLayout: remeasureDrawer } =
+  useDrawerPickListMaxHeight('school-resource-pick-table');
+/** 弹层分页已挪到底栏，表体可略高 */
+const POPOVER_TABLE_MAX_HEIGHT = 260;
+const tableMaxHeight = computed(() => {
+  if (props.inPopover) return POPOVER_TABLE_MAX_HEIGHT;
+  if (props.inDialog) return drawerTableMaxHeight.value;
+  return pageMaxHeight.value;
+});
+async function remeasureAfterLayout() {
+  if (props.inPopover) return;
+  await remeasureDrawer();
+}
+
+const popoverPagerRef = ref<HTMLElement>();
+useDomPortal(
+  popoverPagerRef,
+  computed(() => props.popoverPagerTo),
 );
 
 const dialogEditRef = ref<InstanceType<typeof DialogEditSchoolResource>>();
@@ -344,9 +417,11 @@ const batchDisableLoading = ref(false);
 const statusSwitchingIds = ref<Record<string, boolean>>({});
 
 const statusFilterLocked = computed(() => props.enableSelector && props.lockEnabledStatus);
-const pageSizeOptions = computed(() =>
-  props.inDialog && props.defaultPageSize === 5 ? [5, 10, 20] : [10, 20, 50],
-);
+const pageSizeOptions = computed(() => {
+  if (props.inPopover) return [10, 20, 50];
+  if (props.inDialog && props.defaultPageSize === 5) return [5, 10, 20];
+  return [10, 20, 50];
+});
 
 const selectionApi = {
   syncPageFromCache: () => {},
@@ -368,7 +443,7 @@ const {
     schoolName: '',
     status: statusFilterLocked.value ? SCHOOL_STATUS_ENABLED : '',
   },
-  defaultPageSize: props.defaultPageSize,
+  defaultPageSize: props.paginated ? props.defaultPageSize : 500,
   immediate: !props.enableSelector,
   fetcher: async (query, signal) =>
     requestSchoolResourcePage(query, signal) as Promise<{
@@ -377,6 +452,10 @@ const {
   transformQuery(query) {
     if (statusFilterLocked.value) {
       query.status = SCHOOL_STATUS_ENABLED;
+    }
+    if (!props.paginated) {
+      query.pageNum = 1;
+      query.pageSize = 500;
     }
     return query;
   },
@@ -497,14 +576,21 @@ watch(
   { immediate: true },
 );
 
-defineExpose({ setChecked, clearSelection, search, remeasureAfterLayout });
+defineExpose({
+  setChecked,
+  clearSelection,
+  search,
+  resetFilters: handleReset,
+  remeasureAfterLayout,
+});
 </script>
 
 <style lang="scss" scoped>
 .page-school-resource-list {
   box-sizing: border-box;
 
-  &.in-dialog {
+  &.in-dialog,
+  &.in-popover {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -520,6 +606,15 @@ defineExpose({ setChecked, clearSelection, search, remeasureAfterLayout });
   gap: 4px;
   font-size: 13px;
   color: var(--ku-text-secondary, #909399);
+}
+
+.school-resource-popover-picked {
+  flex: none;
+  margin: 2px 0 8px;
+  color: var(--ku-text-secondary, #909399);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
 }
 
 .ml-5 {

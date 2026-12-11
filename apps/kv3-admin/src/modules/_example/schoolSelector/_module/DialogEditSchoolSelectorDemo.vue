@@ -43,10 +43,10 @@
             prop="schoolSingle"
             class="is-required"
           >
-            <SchoolSelector v-model="demoForm.schoolSingle" />
+            <SchoolPopoverSelector v-model="demoForm.schoolSingle" />
           </el-form-item>
           <el-form-item label="学校（多选）">
-            <SchoolSelector
+            <SchoolPopoverSelector
               v-model="demoForm.schoolMulti"
               multiple
             />
@@ -72,7 +72,7 @@ import type { FormInstance, FormRules } from 'element-plus';
 import { ElMessage } from 'element-plus';
 import { computed, reactive, ref } from 'vue';
 
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector.vue';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector.vue';
 import type { SchoolSelectorValue } from '@/modules/_example/schoolResource/_module/types';
 
 type DemoFormState = {

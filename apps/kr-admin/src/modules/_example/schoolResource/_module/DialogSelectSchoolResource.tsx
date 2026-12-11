@@ -12,6 +12,8 @@ export type DialogSelectSchoolResourceProps = {
   /** 打开时回显的已选行 */
   checkedRows?: SchoolResourceRow[];
   defaultPageSize?: number;
+  /** false：List 不分页一次拉满 */
+  paginated?: boolean;
   onCancel: () => void;
   onConfirm: (value: SchoolResourceRow | SchoolResourceRow[] | undefined) => void;
 };
@@ -23,6 +25,7 @@ export default function DialogSelectSchoolResource({
   lockEnabledStatus = true,
   checkedRows = [],
   defaultPageSize,
+  paginated = true,
   onCancel,
   onConfirm,
 }: DialogSelectSchoolResourceProps) {
@@ -47,6 +50,7 @@ export default function DialogSelectSchoolResource({
       maskClosable={false}
       keyboard={false}
       destroyOnHidden
+      closable={{ placement: 'end' }}
       className="drawer-model-selector"
       footer={
         <div className="do-drawer__foot_btn">
@@ -65,6 +69,7 @@ export default function DialogSelectSchoolResource({
         <SchoolResourceList
           enableSelector
           inDialog
+          paginated={paginated}
           isMultiple={isMultiple}
           checkedRows={checkedRows}
           lockEnabledStatus={lockEnabledStatus}

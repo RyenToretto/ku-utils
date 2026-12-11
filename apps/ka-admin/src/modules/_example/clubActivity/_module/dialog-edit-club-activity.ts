@@ -18,7 +18,7 @@ import { NzRadioModule } from 'ng-zorro-antd/radio';
 
 import maps from '@/maps';
 import { ClubActivityApi, type ClubActivityRow } from '@/modules/_example/clubActivity/_api';
-import { SchoolSelector } from '@/modules/_example/schoolResource/_module/school-selector';
+import { SchoolPopoverSelector } from '@/modules/_example/schoolResource/_module/school-popover-selector';
 import {
   toSchoolPickFromRef,
   type SchoolSelectorValue,
@@ -33,7 +33,7 @@ import { notBlank, requiredPick } from '@/utils/validators';
     NzModalModule,
     NzRadioModule,
     ReactiveFormsModule,
-    SchoolSelector,
+    SchoolPopoverSelector,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -102,7 +102,7 @@ import { notBlank, requiredPick } from '@/utils/validators';
               关联学校
             </nz-form-label>
             <nz-form-control nzErrorTip="请至少选择一所学校">
-              <ka-school-selector
+              <ka-school-popover-selector
                 formControlName="schoolPick"
                 [multiple]="true"
               />

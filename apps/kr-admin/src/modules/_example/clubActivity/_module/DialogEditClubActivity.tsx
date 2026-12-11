@@ -6,7 +6,7 @@ import {
   requestEditClubActivity,
   type ClubActivityRow,
 } from '@/modules/_example/clubActivity/_api';
-import SchoolSelector from '@/modules/_example/schoolResource/_module/SchoolSelector';
+import SchoolPopoverSelector from '@/modules/_example/schoolResource/_module/SchoolPopoverSelector';
 import {
   toSchoolPickFromRef,
   type SchoolSelectorValue,
@@ -112,7 +112,7 @@ export default function DialogEditClubActivity({
           label="关联学校"
           rules={[{ type: 'array', required: true, min: 1, message: '请至少选择一所学校' }]}
         >
-          <SchoolSelector multiple />
+          <SchoolPopoverSelector multiple />
         </Form.Item>
       </Form>
     </Modal>

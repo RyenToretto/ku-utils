@@ -514,7 +514,8 @@ el-form-item.do-fill-form > .el-form-item__content {
 .page-school-resource-list {
   box-sizing: border-box;
 
-  &.in-dialog {
+  &.in-dialog,
+  &.in-popover {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -522,6 +523,15 @@ el-form-item.do-fill-form > .el-form-item__content {
     overflow: hidden;
     padding: 0;
   }
+}
+
+.school-resource-popover-picked {
+  flex: none;
+  margin: 2px 0 8px;
+  color: var(--ku-text-secondary, #909399);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
 }
 
 .page-example-school-selector-demo {
@@ -560,12 +570,139 @@ el-form-item.do-fill-form > .el-form-item__content {
   --do-filter-label-width: 120px;
 }
 
-.school-selector {
+.school-popover-selector {
+  position: relative;
   display: inline-block;
   box-sizing: border-box;
   width: 100%;
   min-width: 200px;
   vertical-align: middle;
+
+  /* 右侧让出「完整选择」图标位：下拉箭头 / 清空按钮左移 */
+  .school-popover-selector-trigger {
+    .ant-select-selector {
+      padding-inline-end: 56px !important;
+    }
+
+    .ant-select-arrow,
+    .ant-select-clear {
+      inset-inline-end: 32px;
+    }
+  }
+}
+
+.school-popover-selector-batch-ico {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--ku-text-placeholder, #c0c4cc);
+  font-size: 15px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover,
+  &.is-active {
+    color: var(--ku-color-primary, #b37338);
+  }
+}
+
+/* 简易浮层 DialogPopover：无 header；底栏重置左、关闭+确定右；分页 portal 到重置旁 */
+.dialog-popover-school-resource {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  max-height: min(560px, calc(100vh - 24px));
+  overflow: hidden;
+  background: var(--ku-bg-card-elevated, #fcf8f2);
+  border: 1px solid var(--ku-border-light, #ddd4c6);
+  border-radius: 8px;
+  box-shadow: var(--ku-box-shadow, 0 8px 24px rgba(0, 0, 0, 0.12));
+  outline: none;
+
+  .dialog-popover-school-resource-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: 10px 12px 0;
+    overflow: hidden;
+  }
+
+  .page-school-resource-list.in-popover,
+  .popover-pick-table-wrap {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .popover-pick-table-wrap .table-wrap-bd {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .popover-pick-table-wrap {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .dialog-popover-school-resource-foot {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    margin-top: 4px;
+    padding: 10px 12px 12px;
+    background: var(--ku-fill-blank, #f9f5ee);
+  }
+
+  .dialog-popover-school-resource-foot-left {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .dialog-popover-school-resource-pager {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .dialog-popover-school-resource-foot-right {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .table-pagination-bar.is-compact {
+    width: auto;
+    justify-content: flex-start;
+    gap: 6px;
+    white-space: nowrap;
+
+    .do-pagination-refresh.ant-btn-icon-only {
+      width: 24px;
+      padding-inline: 0;
+    }
+  }
 }
 
 .do-selector-tags-popover .ant-popover-inner {

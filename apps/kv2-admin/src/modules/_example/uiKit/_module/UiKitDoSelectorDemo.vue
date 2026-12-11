@@ -5,7 +5,7 @@
       :closable="false"
       show-icon
       class="ui-kit-demo-alert"
-      title="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxSelector。"
+      title="DoSelector 适合简单枚举 / 远程下拉；跨域选实体请用 XxxPopoverSelector。"
     />
 
     <el-card

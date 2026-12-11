@@ -8,7 +8,7 @@ import {
 } from './_module/dialog-edit-school-selector-demo';
 
 import { DoFilterPanel } from '@/components/do-filter-panel';
-import { SchoolSelector } from '@/modules/_example/schoolResource/_module/school-selector';
+import { SchoolPopoverSelector } from '@/modules/_example/schoolResource/_module/school-popover-selector';
 import type {
   SchoolSelectorChange,
   SchoolSelectorValue,
@@ -25,7 +25,7 @@ function formatMultiLabels(list: SchoolSelectorValue[]) {
     DoFilterPanel,
     FormsModule,
     NzButtonModule,
-    SchoolSelector,
+    SchoolPopoverSelector,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-example-school-selector-demo' },
@@ -38,7 +38,7 @@ function formatMultiLabels(list: SchoolSelectorValue[]) {
       >
         <div class="do-filter-field">
           <span class="do-filter-field-label do-filter-field-label-wide">学校（单选）</span>
-          <ka-school-selector
+          <ka-school-popover-selector
             placeholder="请选择学校"
             [ngModel]="schoolSingle()"
             (ngModelChange)="onSingleChange($event)"
@@ -46,10 +46,11 @@ function formatMultiLabels(list: SchoolSelectorValue[]) {
         </div>
         <div class="do-filter-field">
           <span class="do-filter-field-label do-filter-field-label-wide">学校（多选）</span>
-          <ka-school-selector
+          <ka-school-popover-selector
             placeholder="请选择学校（可多选）"
             [multiple]="true"
             [defaultPageSize]="5"
+            [popoverPageSize]="5"
             [ngModel]="schoolMulti()"
             (ngModelChange)="onMultiChange($event)"
           />
