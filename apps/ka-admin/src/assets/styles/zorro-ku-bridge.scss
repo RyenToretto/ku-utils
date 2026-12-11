@@ -331,9 +331,46 @@
   white-space: nowrap;
 }
 
+/*
+ * FOUC 护栏：路由切入 / 刷新时，`nz-input` host 的 `ant-input` /
+ * `nz-input-wrapper` 的 `ant-input-affix-wrapper` 要等 Angular 绑定才挂上；
+ * 而全局 reset 已对 `input[type=text]` 做了 `-webkit-appearance: none`，
+ * 首帧会露出浏览器「又粗又深、无圆角」的裸输入框。给自定义元素先铺与
+ * `.ant-input-affix-wrapper` 同形的底，首帧即正常。
+ * 仅匹配尚未挂上 affix / group 类的裸 wrapper，避免带 clear / addon 时与 antd 自身边框叠成双边框。
+ */
+nz-input-wrapper:not(.ant-input-affix-wrapper):not(.ant-input-group-wrapper) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 11px;
+  color: var(--ku-text-primary, #1e1a2e);
+  font-size: 14px;
+  line-height: 1.5715;
+  background-color: var(--ku-bg-card, #fff);
+  border: 1px solid var(--ku-border-default, #d9d0c3);
+  border-radius: 8px;
+  transition: all 0.3s;
+
+  > input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+}
+
 /* kv3 elInput.scss：筛选区输入/下拉默认 194 宽，页面可用 --do-input-width 或行内 width 覆盖 */
 .do-filter-field > .ant-input,
 .do-filter-field > .ant-input-affix-wrapper,
+.do-filter-field > nz-input-wrapper,
 .do-filter-field > .ant-input-number,
 .do-filter-field > .ant-select {
   width: var(--do-input-width, 194px);
@@ -991,12 +1028,22 @@ body {
   background-color: transparent;
 }
 
-// ─── Drawer：对齐 kv3 el-drawer / kr Drawer 标题字重、分隔线与关闭按钮 ─────────
+// ─── Drawer：对齐 kv3 el-drawer（关闭在右）/ kr Drawer 标题字重、分隔线与关闭按钮 ─────────
 .ant-drawer-header {
   border-bottom-color: var(--ku-divider);
 }
 
+.ant-drawer-header-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  // ng-zorro 默认关闭在左（紧挨 title）；翻转到右侧，对齐 Element Plus / antd closable.end
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
 .ant-drawer-title {
+  flex: 1;
   font-weight: 600;
 }
 
@@ -1004,9 +1051,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  order: -1;
   width: 24px;
   height: 24px;
-  margin-right: 8px;
+  margin-inline: 0 0;
+  margin-block: 0;
   color: var(--ku-text-placeholder);
   border-radius: 4px;
   transition:
