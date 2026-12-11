@@ -34,7 +34,7 @@ src/modules/<域>/<子业务>/
 6. **禁止页面态 PageHeader / 页级 title / subtitle**（顶栏+侧栏已表达身份）。**非产品明确拍板**不得加回
 7. 弹层文件名一律 `DialogXxx.tsx`（`Modal` 或 `Drawer`，禁止 `DrawerXxx`）；由父级 `open` + `onClose` / `onSuccess` 受控；默认视口居中（`App.tsx` ConfigProvider `modal={{ centered: true }}`）
 8. 自定义列：`@ku-utils/r-custom-columns` 的 `useSchemaColumnConfig` + `ColumnSchema`
-9. 分页实体外键 → `entity-selector` 金标（`SchoolSelector` 样板）
+9. 分页实体外键 → `entity-selector` 金标（`SchoolPopoverSelector` 样板：点输入 Popover、点图标 Drawer）
 
 ## Ant Design 反馈（React 19）
 
@@ -79,7 +79,7 @@ React 无全局组件：页面从 `@/components` 按需 import（`TableWrap`、`
 | `project-structure` | Layer / `_module` / DialogXxx |
 | `mock-isolation` | Mock 边界与种子；信封 `code:0`/`data` |
 | `api-contract` | `requestXxx`、`maps`、禁兼容 |
-| `entity-selector` | List 双模选择器（+ skill `selector`） |
+| `entity-selector` | List 双模 + Popover 双入口选择器（+ skill `selector`） |
 | `user-visible-copy` | 用户可见文案禁开发态泄漏 |
 | `task-ledger` | 精简台账 `docs/task/` |
 | `custom-columns-react-pattern` | 自定义列 |

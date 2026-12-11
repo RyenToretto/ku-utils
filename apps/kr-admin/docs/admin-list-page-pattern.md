@@ -60,15 +60,15 @@ src/modules/<域>/<子业务>/
 
 ## 5. 基础组件 Demo（ui-kit）
 
-| path              | 组件                                                  |
-| ----------------- | ----------------------------------------------------- |
-| `panel` / `cells` | 筛选表格分页 / 单元格编辑器                           |
-| `max-height`      | `useAdminTableMaxHeight`                              |
-| `name-pattern`    | `DoNamePattern`                                       |
-| `selector`        | `DoSelector`（静态枚举；分页实体用 `SchoolSelector`） |
-| `words-tag`       | `DoWordsTag`                                          |
-| `preview-video`   | `openPreviewVideo`                                    |
-| `schedule-week`   | `ScheduleTimeWeekPicker` + `utils/scheduleTime`       |
+| path              | 组件                                                         |
+| ----------------- | ------------------------------------------------------------ |
+| `panel` / `cells` | 筛选表格分页 / 单元格编辑器                                  |
+| `max-height`      | `useAdminTableMaxHeight`                                     |
+| `name-pattern`    | `DoNamePattern`                                              |
+| `selector`        | `DoSelector`（静态枚举；分页实体用 `SchoolPopoverSelector`） |
+| `words-tag`       | `DoWordsTag`                                                 |
+| `preview-video`   | `openPreviewVideo`                                           |
+| `schedule-week`   | `ScheduleTimeWeekPicker` + `utils/scheduleTime`              |
 
 ## 6. Example 门控
 

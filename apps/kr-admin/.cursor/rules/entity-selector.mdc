@@ -1,8 +1,9 @@
 ---
-description: kr-admin 实体选择器 — XxxList 双模 + XxxSelector + 薄壳 DialogSelectXxx；分页接口强制金标
+description: kr-admin 实体选择器 — XxxList 双模 + XxxPopoverSelector 双入口 + 薄壳 DialogSelect/DialogPopover；分页接口强制金标
 globs:
   - '**/*Selector*.tsx'
   - '**/DialogSelect*.tsx'
+  - '**/DialogPopover*.tsx'
   - '**/useRowSelector.ts'
   - '**/_example/**/*'
 alwaysApply: false
@@ -11,18 +12,20 @@ alwaysApply: false
 # 实体选择器（kr-admin）
 
 > 最佳实践：`docs/best-practice/rule-skill-entity-selector/`。  
-> 金标真源：`schoolResource` 的 `SchoolResourceList.tsx` + `DialogSelectSchoolResource.tsx` + `SchoolSelector.tsx`。
+> 金标真源（与 kv3 对齐）：`schoolResource` 的 `SchoolResourceList.tsx` + `DialogSelectSchoolResource.tsx` + `DialogPopoverSchoolResource.tsx` + `SchoolPopoverSelector.tsx`。
 
 跨表单 / 筛选选业务实体时，封装为可复用选择器。  
-**凡「有接口且分页」的实体点选，必须按 List 双模金标实现**。
+**凡「有接口且分页」的实体点选，必须按 List 双模 + Popover 双入口金标实现**。
 
 ## 文件命名（强制）
 
 | 类型 | 命名 | 示例 |
 | --- | --- | --- |
 | 列表（页面 + 选择器共用） | **`XxxList.tsx`** | `SchoolResourceList.tsx` |
-| 选择器控件（假 select） | **`XxxSelector.tsx`** | `SchoolSelector.tsx` |
-| 选值弹层（薄壳） | **`DialogSelectXxx.tsx`** | `DialogSelectSchoolResource.tsx`（即使是 antd `Drawer`） |
+| 双入口控件（金标） | **`XxxPopoverSelector.tsx`** | `SchoolPopoverSelector.tsx` |
+| 选值弹层（简易浮层） | **`DialogPopoverXxx.tsx`** | `DialogPopoverSchoolResource.tsx` |
+| 选值弹层（完整抽屉薄壳） | **`DialogSelectXxx.tsx`** | `DialogSelectSchoolResource.tsx`（即使是 antd `Drawer`） |
+| 禁止再增 | 仅抽屉的 `XxxSelector.tsx` | kr 已删 `SchoolSelector.tsx`，消费方一律 `SchoolPopoverSelector` |
 | Demo 壳 | `XxxSelectorDemoLayer.tsx` | `modules/_example/<camel>Selector/` |
 | Demo 编辑弹层 | `DialogEditXxxSelectorDemo.tsx` | 筛选区之外的「新增/编辑」回填验证 |
 
@@ -30,11 +33,12 @@ alwaysApply: false
 
 - **禁止**在 `DialogSelectXxx` 内再写完整表格（`DoFilterPanel` + antd `Table` + `useTableQuery` + 列定义）
 - **禁止**页面 List 与选择器抽屉各维护一份表格逻辑
-- **禁止** `XxxSelect.tsx` / `XxxPicker.tsx` / `DrawerSelectXxx.tsx`
+- **禁止** `XxxSelect.tsx` / `XxxPicker.tsx` / `DrawerSelectXxx.tsx` / `XxxSearchSelector.tsx`
 - **禁止**多种选择器堆同一聚合 Demo 页
 - **禁止**「只读 Input + 页面手动开弹层」冒充控件；选择器必须是 `value` / `onChange` 受控组件（可直接放进 `Form.Item`）
-- **禁止**筛选 / 表单手填实体 ID 代替已有 `XxxSelector`
+- **禁止**筛选 / 表单手填实体 ID 代替已有 `XxxPopoverSelector` / `XxxSelector`
 - **禁止**远程 `Select` 截断首屏冒充分页
+- **禁止**新业务再落地「仅点输入开抽屉」的 `XxxSelector`（须双入口）
 
 ### 允许保留
 
@@ -47,7 +51,7 @@ alwaysApply: false
 
 **判定**：控件在**挑业务实体**（有独立 list/page 合同、有展示名），不是自由文本 / 枚举 / 数值。
 
-筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `XxxList` 双模 + `XxxSelector` + `DialogSelectXxx` + 独立 Demo，禁止手填凑合。
+筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `XxxList` 双模 + `XxxPopoverSelector` + `DialogPopoverXxx` + `DialogSelectXxx` + 独立 Demo，禁止手填凑合。
 
 编辑已用选择器时，筛选暴露同条件必须用**同一**选择器（可清空表示不限）。
 
@@ -68,7 +72,9 @@ alwaysApply: false
 ```text
 XxxLayer ──► XxxList (enableSelector=false)
 DialogSelectXxx ──► XxxList (enableSelector, inDialog)
-XxxSelector ──► DialogSelectXxx (open)
+DialogPopoverXxx ──► XxxList (enableSelector, inPopover)
+XxxPopoverSelector ──► 点输入 → DialogPopoverXxx (open)
+                     └► 点右侧图标 → DialogSelectXxx (open)
 ```
 
 ### A. `XxxList.tsx` 双模
@@ -80,6 +86,9 @@ XxxSelector ──► DialogSelectXxx (open)
 | `enableSelector` | `false` | 选择器模式 |
 | `isMultiple` | 视业务 | 单选 / 多选 |
 | `inDialog` | `false` | 抽屉内：根 class 加 `in-dialog`，表高基准改小 |
+| `inPopover` | `false` | 简易浮层内：根 class 加 `in-popover`，压缩表高 |
+| `paginated` | `true` | 浮层可关分页；关时不渲染底部分页 |
+| `popoverPagerTo` | — | 浮层分页宿主选择器（如 `#school-popover-pager-xxx`）；List 挂载后 `querySelector` 解析，再 `createPortal` 到 footer 宿主（等价 Vue 的 Teleport 目标） |
 | `checkedRows` | `[]` | 打开时回显的已选行 |
 | `lockXxxFilter` | — | 如仅启用态 |
 | `defaultPageSize` | — | 选择器可改小页演示翻页 |
@@ -89,7 +98,7 @@ XxxSelector ──► DialogSelectXxx (open)
 **行为分叉**
 
 - `!enableSelector`：`TableWrap` 的 `batch`、操作列表头「新建」文案按钮；`useTableQuery({ immediate: !enableSelector })`；**禁止**页面态 PageHeader / title
-- `enableSelector`：勾选列始终渲染；`batch` 仍仅页面态；`CellState` 仅页面态 `switchable`；表高 `useAdminTableMaxHeight(pageSelector, inDialog ? 360 : 400)`
+- `enableSelector`：勾选列始终渲染；`batch` 仍仅页面态；`CellState` 仅页面态 `switchable`；表高 `inPopover` 表高固定 260（分页已挪到底栏），否则 `useAdminTableMaxHeight(pageSelector, inDialog ? 360 : 400)`
 - 失败态：`Table` 的 `locale.emptyText` 按 `tableLoadFailed` 出失败文案 + 重试
 
 **筛选项可见（选择器态强制）**
@@ -125,19 +134,52 @@ XxxSelector ──► DialogSelectXxx (open)
 4. 由父级 `open` 受控；`useEffect` 只在打开瞬间快照 `checkedRows`，抽屉内勾选不回写外部
 5. 确定后才 `onConfirm(...)`；取消 `onCancel()`
 
-### C. `XxxSelector` 控件
-
-1. 受控 `value` / `onChange`（兼容 `Form.Item` 注入）
-2. 假 antd `Select`：`open={false}`，`onOpenChange` 里打开 `DialogSelectXxx`；下拉层不展示
-3. 选项仅回显已选；多选 `maxTagCount={1}` 折叠 + `Popover` 悬浮浮层（`do-selector-tags-panel`，靠 Popover 自动翻转、限高滚动）
-4. 值：`{ id: string, label, item }`；单选对象 / `null`，多选数组
-
-### D. 独立 Demo（强制）
+### C. 独立 Demo（强制）
 
 1. 侧栏独立叶子 + 路由 `/example/<kebab>-selector/demo`
-2. **筛选区**：单选 + 多选各一枚 `XxxSelector`
-3. **新增/编辑弹层**：`DialogEditXxxSelectorDemo`
+2. **筛选区**：单选 + 多选各一枚 `XxxPopoverSelector`
+3. **新增/编辑弹层**：`DialogEditXxxSelectorDemo`（内用同一 `XxxPopoverSelector`）
 4. 仅 `VITE_APP_USE_EXAMPLE=1`；生产必须 `0`
+
+## Popover 双入口金标（强制）
+
+分页实体选择器的**对外控件**必须是 `XxxPopoverSelector`（金标：`SchoolPopoverSelector`）。
+
+### 双入口行为
+
+| 触发 | 打开 | 说明 |
+| --- | --- | --- |
+| 点击输入区 / 假 select | `DialogPopoverXxx` | 简易浮层：筛 + 表 +（可选）分页 |
+| 点击右侧操作图标 | `DialogSelectXxx` | 完整 antd `Drawer`（写能力、宽表） |
+
+两个弹层均由 `open` **受控**（`open` / `onCancel` / `onConfirm`），不用 `ref.show()`。
+
+### `DialogPopoverXxx` 壳约束
+
+1. **挂载（强制）**：`createPortal(..., document.body)`，`position: fixed`，zIndex 须高于 antd Modal/Drawer（默认约 `1000+100=1100`），建议 ≥ Modal+100 或沿用 ≥2000 级固定值 / 主题 token，**勿**把某个魔法数（如 5200）写成「必须」；在 Modal 内打开也须置顶。锚定触发器定位；点外侧关闭（`onCancel`；仅放过 `.ant-select-dropdown` 等筛选项弹出层，**勿**整段忽略 `.ant-modal-root`）
+   - **Esc（强制）**：面板 `onKeyDown` 处理 `Escape` 时 `stopPropagation` + `preventDefault` 再 `onCancel`，避免同时关掉外层 Modal
+   - **`show` 幂等**：已打开时再点输入只重定位，**禁止**重置未确认的勾选
+2. **无**面板 header / 标题条
+3. 体：仅挂 `<XxxList enableSelector inPopover … />`；**禁止**壳内第二套表逻辑
+4. 底栏：**重置**左；**关闭 + 确定**右；**禁止**底栏顶部分割线
+5. 分页（`paginated`）：List 内 pager 经 `popoverPagerTo` portal 到 footer 左侧重置旁宿主；**禁止**浮层内再出 sizes 下拉
+6. 多选「已勾 N 所」：写在 **List** 内、筛区与表格之间、**左对齐**；禁止浮在筛区右上角
+7. 确定后才 `onConfirm(...)`；`open` 打开瞬间快照 `checkedRows`
+
+### `DialogSelectXxx` 关闭按钮
+
+antd Drawer 默认 `closable.placement: 'start'`（关闭在左、紧挨 title）。选择器抽屉必须 `closable={{ placement: 'end' }}`，关闭在右，对齐 Element Plus。
+
+### `XxxPopoverSelector` 控件
+
+1. 受控 `value` / `onChange`（兼容 `Form.Item` 注入）
+2. 假 antd `Select`：`open={false}`，`onOpenChange` 里打开 `DialogPopoverXxx`（传 anchor）；下拉层不展示
+3. 右侧图标按钮 → 打开 `DialogSelectXxx`（完整抽屉）
+4. 选项仅回显已选；多选 `maxTagCount={1}` 折叠 + `Popover` 悬浮浮层（`do-selector-tags-panel`，靠 Popover 自动翻转、限高滚动）
+5. 值：`{ id: string, label, item }`；单选对象 / `null`，多选数组
+6. 可选 `paginated` 传给简易浮层（Demo 可演示有/无分页）
+
+仅抽屉的 `XxxSelector` **禁止**新增；kr 已删除 `SchoolSelector`，消费方一律 `SchoolPopoverSelector`。
 
 ## 本仓合同（kr-admin）
 
@@ -152,8 +194,12 @@ XxxSelector ──► DialogSelectXxx (open)
 ## Agent 自检
 
 1. 该字段是否实体外键？→ 必须选择器
-2. 接口是否分页？→ 必须 List 双模 A+B+C+D
-3. `DialogSelectXxx` 是否仍含 `useTableQuery`？→ 违规，收到 `XxxList`
-4. 接口支持新建/编辑/删除时，选择器态是否可操作？→ 必须；新建在操作列表头且与页面态同形
-5. Demo 三件套齐全？
-6. `pnpm --filter @ku-utils/kr-admin typecheck`
+2. 接口是否分页？→ 必须 List 双模 + Popover 双入口
+3. `DialogSelectXxx` / `DialogPopoverXxx` 是否仍含 `useTableQuery`？→ 违规，收到 `XxxList`
+4. 控件是否 `XxxPopoverSelector`（点输入浮层、点图标抽屉）？→ 必须；禁止新建仅抽屉 `XxxSelector`
+5. 接口支持新建/编辑/删除时，抽屉选择器态是否可操作？→ 必须；新建在操作列表头且与页面态同形
+6. 浮层是否 createPortal 到 body 且 zIndex 高于 antd Modal（建议 ≥ Modal+100 或 ≥2000 级，非写死 5200）？在 Modal 内打开是否仍置顶？Esc 是否 `stopPropagation`（不关外层 Modal）？已打开再点输入是否仅重定位、不重置勾选？
+7. Drawer 是否 `closable={{ placement: 'end' }}`（关闭在右）？
+8. 浮层多选「已勾」是否在表格上方左侧？底栏是否重置左、关闭+确定右、无顶部分割线？
+9. Demo 三件套齐全？
+10. `pnpm --filter @ku-utils/kr-admin typecheck`

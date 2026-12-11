@@ -1,8 +1,9 @@
 ---
-description: ka-admin 实体选择器 — xxx-list 双模 + xxx-selector（CVA）+ 薄壳 dialog-select-xxx；分页接口强制金标
+description: ka-admin 实体选择器 — xxx-list 双模 + xxx-popover-selector（CVA）双入口 + 薄壳 dialog-select-xxx / dialog-popover-xxx；分页接口强制金标
 globs:
   - '**/*-selector*.ts'
   - '**/dialog-select-*.ts'
+  - '**/dialog-popover-*.ts'
   - '**/inject-row-selector.ts'
   - '**/_example/**/*'
 alwaysApply: false
@@ -11,18 +12,20 @@ alwaysApply: false
 # 实体选择器（ka-admin）
 
 > 最佳实践：`docs/best-practice/rule-skill-entity-selector/`。
-> 金标真源：`schoolResource` 的 `school-resource-list.ts` + `dialog-select-school-resource.ts` + `school-selector.ts`。
+> 金标真源（与 kv3 对齐）：`schoolResource` 的 `school-resource-list.ts` + `dialog-select-school-resource.ts` + `dialog-popover-school-resource.ts` + `school-popover-selector.ts`。
 
 跨表单 / 筛选选业务实体时，封装为可复用选择器。
-**凡「有接口且分页」的实体点选，必须按 List 双模金标实现**。
+**凡「有接口且分页」的实体点选，必须按 List 双模 + Popover 双入口金标实现**。
 
 ## 文件命名（强制）
 
 | 类型 | 命名 | 示例 |
 | --- | --- | --- |
 | 列表（页面 + 选择器共用） | **`xxx-list.ts`** | `school-resource-list.ts` |
-| 选择器控件（假 select，CVA） | **`xxx-selector.ts`** | `school-selector.ts` |
-| 选值弹层（薄壳） | **`dialog-select-xxx.ts`** | `dialog-select-school-resource.ts`（即使是 nz-drawer） |
+| 双入口控件（金标，CVA） | **`xxx-popover-selector.ts`** | `school-popover-selector.ts` |
+| 选值弹层（简易浮层） | **`dialog-popover-xxx.ts`** | `dialog-popover-school-resource.ts` |
+| 选值弹层（完整抽屉薄壳） | **`dialog-select-xxx.ts`** | `dialog-select-school-resource.ts`（即使是 nz-drawer） |
+| 禁止再增 | 仅抽屉的 `xxx-selector.ts` | ka 已删 `school-selector.ts`，消费方一律 `school-popover-selector` |
 | Demo 壳 | `xxx-selector-demo-layer.ts` | `modules/_example/<camel>Selector/` |
 | Demo 编辑弹层 | `dialog-edit-xxx-selector-demo.ts` | 筛选区之外的「新增/编辑」回填验证 |
 
@@ -30,11 +33,12 @@ alwaysApply: false
 
 - **禁止**在 `dialog-select-xxx` 内再写完整表格（`ka-do-filter-panel` + `nz-table` + `injectTableQuery` + 列定义）
 - **禁止**页面 List 与选择器抽屉各维护一份表格逻辑
-- **禁止** `xxx-select.ts` / `xxx-picker.ts` / `drawer-select-xxx.ts`
+- **禁止** `xxx-select.ts` / `xxx-picker.ts` / `drawer-select-xxx.ts` / `xxx-search-selector.ts`
 - **禁止**多种选择器堆同一聚合 Demo 页
 - **禁止**「只读 input + 页面手动开弹层」冒充控件；选择器必须实现 `ControlValueAccessor`
-- **禁止**筛选 / 表单手填实体 ID 代替已有 `xxx-selector`
+- **禁止**筛选 / 表单手填实体 ID 代替已有 `xxx-popover-selector` / `xxx-selector`
 - **禁止**远程 `nz-select` 截断首屏冒充分页
+- **禁止**新业务再落地「仅点输入开抽屉」的 `xxx-selector`（须双入口）
 
 ### 允许保留
 
@@ -47,11 +51,13 @@ alwaysApply: false
 
 **判定**：控件在**挑业务实体**（有独立 list/page 合同、有展示名），不是自由文本 / 枚举 / 数值。
 
-筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `xxx-list` 双模 + `xxx-selector` + `dialog-select-xxx` + 独立 Demo。
+筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `xxx-list` 双模 + `xxx-popover-selector` + `dialog-popover-xxx` + `dialog-select-xxx` + 独立 Demo。
 
 编辑已用选择器时，筛选暴露同条件必须用**同一**选择器（可清空表示不限）。
 
 ## 分页接口判定（强制）
+
+满足任一即视为「分页实体选择器」，**必须**走 List 双模金标：
 
 | 判定 | 说明 |
 | --- | --- |
@@ -66,7 +72,9 @@ alwaysApply: false
 ```text
 xxx-layer ──► ka-xxx-list ([enableSelector]=false)
 dialog-select-xxx ──► ka-xxx-list ([enableSelector]=true, [inDialog]=true)
-xxx-selector ──► dialog-select-xxx ([open]=true)
+dialog-popover-xxx ──► ka-xxx-list ([enableSelector]=true, [inPopover]=true)
+xxx-popover-selector ──► 点输入 → dialog-popover-xxx ([open]=true)
+                       └► 点右侧图标 → dialog-select-xxx ([open]=true)
 ```
 
 ### A. `xxx-list.ts` 双模
@@ -78,6 +86,9 @@ xxx-selector ──► dialog-select-xxx ([open]=true)
 | `enableSelector` | `false` | 选择器模式 |
 | `isMultiple` | 视业务 | 单选 / 多选 |
 | `inDialog` | `false` | 抽屉内：`drawer-pick-table-wrap` 高度 |
+| `inPopover` | `false` | 简易浮层内：压缩表高 + `popover-pick-table-wrap` |
+| `paginated` | `true` | 浮层可关分页；关时不渲染底部分页 |
+| `popoverPagerTo` | — | 浮层分页宿主选择器（如 `#school-popover-pager-1`）；List 内 `viewChild` 分页节点经 `effect` 移入该宿主（等价 Teleport） |
 | `checkedRows` | `[]` | 打开时回显的已选行（`ngOnInit` 里 `selector.setChecked`） |
 | `lockXxxFilter` | — | 如仅启用态 |
 | `defaultPageSize` | — | 选择器可改小页演示翻页 |
@@ -119,19 +130,51 @@ xxx-selector ──► dialog-select-xxx ([open]=true)
 4. 由父级 `[open]` 控制；`effect` 在打开瞬间 `untracked` 快照 `checkedRows`，抽屉内勾选不回写外部
 5. 确定后才 `confirmed.emit(...)`；取消 `cancelled.emit()`
 
-### C. `xxx-selector` 控件
-
-1. 实现 `ControlValueAccessor`（`NG_VALUE_ACCESSOR` + `forwardRef`）；视图里含 `ngModel` 时加 `viewProviders: [{ provide: ControlContainer, useValue: null }]`，避免挂进外层表单
-2. 假 `nz-select`：`(nzOpenChange)` 里 `select().setOpenState(false)` 再开抽屉；下拉层不展示
-3. 选项仅回显已选；多选折叠 tag + 悬浮浮层（`do-selector-tags-panel`，靠 Popover 自动翻转、限高滚动）
-4. 值：`{ id: string, label, item }`；单选对象 / `null`，多选数组；必填校验用 `@/utils/validators` 的 `requiredPick`
-
-### D. 独立 Demo（强制）
+### C. 独立 Demo（强制）
 
 1. 侧栏独立叶子 + 路由 `/example/<kebab>-selector/demo`
-2. **筛选区**：单选 + 多选各一枚 `xxx-selector`
-3. **新增/编辑弹层**：`dialog-edit-xxx-selector-demo`
+2. **筛选区**：单选 + 多选各一枚 `xxx-popover-selector`
+3. **新增/编辑弹层**：`dialog-edit-xxx-selector-demo`（内用同一 `xxx-popover-selector`）
 4. 仅开发态 `useExample`；生产构建必须换 stubs
+
+## Popover 双入口金标（强制）
+
+分页实体选择器的**对外控件**必须是 `xxx-popover-selector`（金标：`school-popover-selector`），实现 `ControlValueAccessor`。
+
+### 双入口行为
+
+| 触发 | 打开 | 说明 |
+| --- | --- | --- |
+| 点击输入区 / 假 select | `dialog-popover-xxx` | 简易浮层：筛 + 表 +（可选）分页 |
+| 点击右侧操作图标 | `dialog-select-xxx` | 完整 `nz-drawer`（写能力、宽表） |
+
+两个弹层均由 `[open]` 控制（`confirmed` / `cancelled` outputs），不用命令式 `show()`。
+
+### `dialog-popover-xxx` 壳约束
+
+1. **挂载（强制）**：用 `@angular/cdk/overlay` + `TemplatePortal` 开 pane（与 `nz-modal` / `nz-drawer` 同属 `.cdk-overlay-container`）；靠 pane 创建顺序叠放（后创建者在上），**禁止**硬编码 `z-index`（如 5200）。**禁止**把模板节点手工 `appendChild` 到 `document.body`——Angular 销毁只摘宿主，迁走的节点不会被回收；确需迁移节点（如分页投影到 footer）必须在 `effect` 的 `onCleanup` 里手动 `remove()`，优先用 PortalOutlet
+2. 按 `[anchor]`（选择器宿主）`position: fixed` 定位；点外侧用 `overlayRef.outsidePointerEvents()` 关闭（仅放过 `.ant-select-dropdown` 等筛选项弹出层）；Esc 用 `overlayRef.keydownEvents()` 过滤 `Escape`，**须** `preventDefault` + `stopPropagation` 后再 `cancelled.emit()`，避免同时关掉外层 Modal；订阅在 dispose 时 unsubscribe
+3. **无**面板 header / 标题条
+4. 体：仅挂 `<ka-xxx-list [enableSelector]="true" [inPopover]="true" ...>`；**禁止**壳内第二套表逻辑
+5. 底栏：**重置**左；**关闭 + 确定**右；**禁止**底栏顶部分割线
+6. 分页（`[paginated]`）：List 内 pager 经 `[popoverPagerTo]` 投影到 footer 左侧重置旁宿主；**禁止**浮层内再出 sizes 下拉
+7. 多选「已勾 N 所」：写在 **List** 内、筛区与表格之间、**左对齐**；禁止浮在筛区右上角
+8. 确定后才 `confirmed.emit(...)`；`effect` 在打开瞬间 `untracked` 快照 `checkedRows`
+
+### `dialog-select-xxx` 关闭按钮
+
+ng-zorro 抽屉默认关闭在标题左侧。全局桥接（`zorro-ku-bridge.scss`）用 `.ant-drawer-header-title { flex-direction: row-reverse }` 把关闭翻到右侧，对齐 Element Plus / antd `closable.placement: 'end'`。
+
+### `xxx-popover-selector` 控件
+
+1. 实现 `ControlValueAccessor`（`NG_VALUE_ACCESSOR` + `forwardRef`）；视图里含 `ngModel` 时加 `viewProviders: [{ provide: ControlContainer, useValue: null }]`，避免挂进外层表单
+2. 假 `nz-select`：`(nzOpenChange)` 里 `select().setOpenState(false)` 再打开 `dialog-popover-xxx`（`[open]`，传 anchor）；下拉层不展示
+3. 右侧图标按钮 → `dialog-select-xxx` `[open]`（完整抽屉）
+4. 选项仅回显已选；多选折叠 tag + 悬浮浮层（`do-selector-tags-panel`，靠 Popover 自动翻转、限高滚动）
+5. 值：`{ id: string, label, item }`；单选对象 / `null`，多选数组；必填校验用 `@/utils/validators` 的 `requiredPick`
+6. 可选 `[paginated]` 传给简易浮层（Demo 可演示有/无分页）
+
+仅抽屉的 `xxx-selector` **禁止**新增；ka 已删除 `school-selector`，消费方一律 `school-popover-selector`。
 
 ## 本仓合同（ka-admin）
 
@@ -145,8 +188,12 @@ xxx-selector ──► dialog-select-xxx ([open]=true)
 ## Agent 自检
 
 1. 该字段是否实体外键？→ 必须选择器
-2. 接口是否分页？→ 必须 List 双模 A+B+C+D
-3. `dialog-select-xxx` 是否仍含 `injectTableQuery`？→ 违规，收到 `xxx-list`
-4. 接口支持新建/编辑/删除时，选择器态是否可操作？→ 必须
-5. Demo 三件套齐全？
-6. `pnpm --filter @ku-utils/ka-admin typecheck`
+2. 接口是否分页？→ 必须 List 双模 + Popover 双入口
+3. `dialog-select-xxx` / `dialog-popover-xxx` 是否仍含 `injectTableQuery`？→ 违规，收到 `xxx-list`
+4. 控件是否 `xxx-popover-selector`（点输入浮层、点图标抽屉）？→ 必须；禁止新建仅抽屉 `xxx-selector`
+5. 接口支持新建/编辑/删除时，抽屉选择器态是否可操作？→ 必须；新建在操作列表头且与页面态同形
+6. 浮层是否走 CDK Overlay（禁止 body appendChild、禁止硬编码 z-index）？在 Modal 内打开是否仍置顶？Esc 是否 `stopPropagation`（不关外层 Modal）？迁走节点是否 `onCleanup` remove？
+7. 抽屉关闭是否在标题右侧（非左侧紧挨 title）？
+8. 浮层多选「已勾」是否在表格上方左侧？底栏是否重置左、关闭+确定右、无顶部分割线？
+9. Demo 三件套齐全？
+10. `pnpm --filter @ku-utils/ka-admin typecheck`

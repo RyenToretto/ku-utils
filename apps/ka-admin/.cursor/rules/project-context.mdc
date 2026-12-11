@@ -43,7 +43,7 @@ src/modules/<域>/<子业务>/
 6. **禁止页面态 PageHeader / 页级 title / subtitle**（顶栏 + 侧栏已表达身份）
 7. 弹层文件名一律 `dialog-xxx.ts`（含 nz-drawer，禁 `drawer-xxx`）；由父级 `[open]` + `(closed)` / `(success)` 驱动；默认视口居中（nz 无全局开关，`zorro-ku-bridge.scss` 全局 `.ant-modal-wrap` 居中，勿再写死 `top`）
 8. 自定义列：`@ku-utils/a-custom-columns` 的 `createSchemaColumnConfig` + `[kuSchemaColumnConfig]`
-9. 分页实体外键 → `entity-selector` 金标（`ka-school-selector` 样板）
+9. 分页实体外键 → `entity-selector` 金标（`ka-school-popover-selector` 样板：点输入 Popover、点图标 Drawer）
 
 ## ng-zorro 反馈与主题
 
@@ -89,7 +89,7 @@ Angular 无全局组件：页面按需 `imports`（`TableWrap`、`DoFilterPanel`
 | `project-structure` | Layer / `_module` / dialog-xxx |
 | `mock-isolation` | Mock 边界与种子；信封 `code:0`/`data` |
 | `api-contract` | `requestXxx`、`maps`、禁兼容 |
-| `entity-selector` | List 双模选择器（+ skill `selector`） |
+| `entity-selector` | List 双模 + Popover 双入口选择器（+ skill `selector`） |
 | `user-visible-copy` | 用户可见文案禁开发态泄漏 |
 | `task-ledger` | 精简台账 `docs/task/` |
 | `custom-columns-angular-pattern` | 自定义列 |

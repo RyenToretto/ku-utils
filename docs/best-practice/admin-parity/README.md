@@ -60,7 +60,8 @@
 
 | 模块                                     | kv3           | kv2                       | kr      | ka                |
 | ---------------------------------------- | ------------- | ------------------------- | ------- | ----------------- |
-| schoolResource + SchoolSelector Demo     | ✅            | ✅                        | ✅      | ✅                |
+| schoolResource + 学校选择器 Demo         | ✅            | ✅                        | ✅      | ✅                |
+| SchoolPopoverSelector（Popover 双入口）  | ✅            | ✅                        | ✅      | ✅                |
 | clazzManage / clubActivity               | ✅            | ✅                        | ✅      | ✅                |
 | simpleExample（含 batch-select）         | ✅            | ✅                        | ✅      | ✅                |
 | nestMenus                                | ✅            | ✅                        | ✅      | ✅                |

@@ -67,7 +67,7 @@ src/modules/<域>/<子业务>/
 | `panel` / `cells` | 筛选表格分页 / 单元格编辑器（`ka-do-number-setter` / `ka-do-txt-setter` 用 `ok` 回调） |
 | `max-height`      | `injectAdminTableMaxHeight` + 横向滚动钉列                                             |
 | `name-pattern`    | `ka-do-name-pattern`                                                                   |
-| `selector`        | `ka-do-selector`（静态枚举；分页实体用 `ka-school-selector`）                          |
+| `selector`        | `ka-do-selector`（静态枚举；分页实体用 `ka-school-popover-selector`）                  |
 | `words-tag`       | `ka-do-words-tag`                                                                      |
 | `preview-video`   | `ka-dialog-preview-video`                                                              |
 | `schedule-week`   | `ka-schedule-time-week-picker` + `utils/schedule-time`                                 |

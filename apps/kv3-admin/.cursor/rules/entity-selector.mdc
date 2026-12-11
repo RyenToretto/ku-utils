@@ -1,8 +1,9 @@
 ---
-description: kv3-admin 实体选择器 — XxxList 双模 + XxxSelector + 薄壳 DialogSelectXxx；分页接口强制金标
+description: kv3-admin 实体选择器 — XxxList 双模 + XxxPopoverSelector 双入口 + 薄壳 DialogSelect/DialogPopover；分页接口强制金标
 globs:
   - '**/*Selector*.vue'
   - '**/DialogSelect*.vue'
+  - '**/DialogPopover*.vue'
   - '**/useRowSelector.ts'
   - '**/_example/**/*'
 alwaysApply: false
@@ -11,18 +12,19 @@ alwaysApply: false
 # 实体选择器（kv3-admin）
 
 > 最佳实践：`docs/best-practice/rule-skill-entity-selector/`。  
-> 金标真源：`schoolResource` 的 `SchoolResourceList` + `DialogSelectSchoolResource` + `SchoolSelector`。
+> 金标真源：`schoolResource` 的 `SchoolResourceList` + `DialogSelectSchoolResource` + `DialogPopoverSchoolResource` + `SchoolPopoverSelector`。
 
 跨表单 / 筛选选业务实体时，封装为可复用选择器。  
-**凡「有接口且分页」的实体点选，必须按 List 双模金标实现**。
+**凡「有接口且分页」的实体点选，必须按 List 双模 + Popover 双入口金标实现**。
 
 ## 文件命名（强制）
 
 | 类型 | 命名 | 示例 |
 | --- | --- | --- |
 | 列表（页面 + 选择器共用） | **`XxxList.vue`** | `SchoolResourceList.vue` |
-| 选择器控件（假 select） | **`XxxSelector.vue`** | `SchoolSelector.vue` |
-| 选值弹层（薄壳） | **`DialogSelectXxx.vue`** | `DialogSelectSchoolResource.vue`（即使是 `el-drawer`） |
+| 双入口控件（金标） | **`XxxPopoverSelector.vue`** | `SchoolPopoverSelector.vue` |
+| 选值弹层（简易浮层） | **`DialogPopoverXxx.vue`** | `DialogPopoverSchoolResource.vue` |
+| 选值弹层（完整抽屉薄壳） | **`DialogSelectXxx.vue`** | `DialogSelectSchoolResource.vue`（即使是 `el-drawer`） |
 | Demo 壳 | `XxxSelectorDemoLayer.vue` | `modules/_example/<camel>Selector/` |
 | Demo 编辑弹层 | `DialogEditXxxSelectorDemo.vue` | 筛选区之外的「新增/编辑」回填验证 |
 
@@ -30,11 +32,12 @@ alwaysApply: false
 
 - **禁止**在 `DialogSelectXxx` 内再写完整表格（`DoFilterPanel` + `el-table` + `useTableQuery` + 列定义）
 - **禁止**页面 List 与选择器抽屉各维护一份表格逻辑
-- **禁止** `XxxSelect.vue` / `XxxPicker.vue` / `DrawerSelectXxx.vue`
+- **禁止** `XxxSelect.vue` / `XxxPicker.vue` / `DrawerSelectXxx.vue` / `XxxSearchSelector.vue`
 - **禁止**多种选择器堆同一聚合 Demo 页
 - **禁止**「只读 input + 页面 `ref.show()` 弹层」冒充控件
-- **禁止**筛选 / 表单手填实体 ID / 包名代替已有 `XxxSelector`
+- **禁止**筛选 / 表单手填实体 ID / 包名代替已有 `XxxPopoverSelector` / `XxxSelector`
 - **禁止** `ScrollSelect` / remote `el-select` 截断首屏冒充分页
+- **禁止**新业务再落地「仅点输入开抽屉」的 `XxxSelector`（须双入口）
 
 ### 允许保留
 
@@ -47,7 +50,7 @@ alwaysApply: false
 
 **判定**：控件在**挑业务实体**（有独立 list/page 合同、有展示名），不是自由文本 / 枚举 / 数值。
 
-筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `XxxList` 双模 + `XxxSelector` + `DialogSelectXxx` + 独立 Demo，禁止手填凑合。
+筛选区、新建 / 编辑弹层中的外键：无现成选择器时**先建** `XxxList` 双模 + `XxxPopoverSelector` + `DialogPopoverXxx` + `DialogSelectXxx` + 独立 Demo，禁止手填凑合。
 
 编辑已用选择器时，筛选暴露同条件必须用**同一**选择器（可 `clearable` 表示不限）。
 
@@ -68,7 +71,9 @@ alwaysApply: false
 ```text
 XxxLayer ──► XxxList (enableSelector=false)
 DialogSelectXxx ──► XxxList (enableSelector=true, inDialog=true)
-XxxSelector ──► DialogSelectXxx.show()
+DialogPopoverXxx ──► XxxList (enableSelector=true, inPopover=true)
+XxxPopoverSelector ──► 点输入 → DialogPopoverXxx.show()
+                     └► 点右侧图标 → DialogSelectXxx.show()
 ```
 
 ### A. `XxxList.vue` 双模
@@ -80,6 +85,9 @@ XxxSelector ──► DialogSelectXxx.show()
 | `enableSelector` | `false` | 选择器模式 |
 | `isMultiple` | 视业务 | 单选 / 多选 |
 | `inDialog` | `false` | 抽屉内：drawer maxHeight + `drawer-pick-table-wrap` |
+| `inPopover` | `false` | 简易浮层内：压缩表高 + `popover-pick-table-wrap` |
+| `paginated` | `true` | 浮层可关分页；关时不渲染底部分页 |
+| `popoverPagerTo` | — | 浮层分页 Teleport 到 footer 宿主（如 `#pager-host`） |
 | `enableCache` | `false` | 多选跨页 cache |
 | `checkedIds` | `[]` | 受控勾选 id |
 | `lockXxxFilter` | — | 如仅启用态 |
@@ -131,19 +139,46 @@ XxxSelector ──► DialogSelectXxx.show()
 6. `@opened` → `listRef.remeasureAfterLayout()`
 7. 确定后才 `emit('change')`；`defineExpose({ show })`
 
-### C. `XxxSelector` 控件
-
-1. 假 `el-select`：`popper-class` 非 scoped `display: none !important`
-2. `@visible-change` → blur + `DialogSelectXxx.show(当前值)`
-3. `el-option` 仅回显已选；多选 collapse-tags + hover tags 浮层（`do-selector-tags-panel`，按视口上下空间翻转、限高滚动）
-4. `v-model`：`{ id: string, label, item }`；单选对象/`null`，多选数组
-
-### D. 独立 Demo（强制）
+### C. 独立 Demo（强制）
 
 1. 侧栏独立叶子 + 路由 `/example/<kebab>-selector/demo`
-2. **筛选区**：单选 + 多选各一枚 `XxxSelector`
-3. **新增/编辑弹层**：`DialogEditXxxSelectorDemo`
+2. **筛选区**：单选 + 多选各一枚 `XxxPopoverSelector`
+3. **新增/编辑弹层**：`DialogEditXxxSelectorDemo`（内用同一 `XxxPopoverSelector`）
 4. 仅 `VITE_APP_USE_EXAMPLE=1`；生产必须 `0`
+
+## Popover 双入口金标（强制）
+
+分页实体选择器的**对外控件**必须是 `XxxPopoverSelector`（金标：`SchoolPopoverSelector`）。
+
+### 双入口行为
+
+| 触发 | 打开 | 说明 |
+| --- | --- | --- |
+| 点击输入区 / 假 select | `DialogPopoverXxx` | 简易浮层：筛 + 表 +（可选）分页 |
+| 点击右侧操作图标 | `DialogSelectXxx` | 完整 `el-drawer`（写能力、宽表） |
+
+### `DialogPopoverXxx` 壳约束
+
+1. **挂载（强制）**：`Teleport` 到 `body`，`position: fixed`，层级用 Element Plus `useZIndex().nextZIndex()`（**禁止**写死 `5200` 等魔法数），须压过同会话已打开的 `el-dialog` / `el-drawer`（在 Modal 内打开也必须置顶）。锚定触发器定位；点外侧关闭（仅放过 `.el-popper` 等筛选项弹出层）
+   - **Esc（强制）**：面板根 `@keydown.esc.stop.prevent` → 关闭，避免同时关掉外层 Modal
+   - **`show` 幂等**：已打开时再点输入只重定位，**禁止**重置未确认的勾选
+2. **无**面板 header / 标题条
+3. 体：仅挂 `<XxxList enable-selector in-popover … />`；**禁止**壳内第二套表逻辑
+4. 底栏：**重置**左；**关闭 + 确定**右；**禁止**底栏顶部分割线
+5. 分页（`paginated`）：List 内 pager **Teleport** 到 footer 左侧重置旁宿主；**禁止**浮层内再出 sizes 下拉
+6. 多选「已勾 N 所」：写在 **List** 内、筛区与表格之间、**左对齐**；禁止浮在筛区右上角
+7. 确定后才 `emit('change')`；`defineExpose({ show })`
+
+### `XxxPopoverSelector` 控件
+
+1. 假 `el-select`：`popper-class` 非 scoped `display: none !important`
+2. `@visible-change` → blur + `DialogPopoverXxx.show(当前值, anchor)`
+3. 右侧图标按钮 → `DialogSelectXxx.show(当前值)`（完整抽屉）
+4. `el-option` 仅回显；多选 collapse-tags + hover tags 浮层（`do-selector-tags-panel`）
+5. `v-model`：`{ id: string, label, item }`；单选对象/`null`，多选数组
+6. 可选 `paginated` 传给简易浮层（Demo 可演示有/无分页）
+
+仅抽屉的 `XxxSelector` **禁止**新増；kv3 已删除 `SchoolSelector`，消费方一律 `SchoolPopoverSelector`。
 
 ## 本仓合同（kv3-admin）
 
@@ -158,8 +193,11 @@ XxxSelector ──► DialogSelectXxx.show()
 ## Agent 自检
 
 1. 该字段是否实体外键？→ 必须选择器
-2. 接口是否分页？→ 必须 List 双模 A+B+C+D
-3. `DialogSelectXxx` 是否仍含 `useTableQuery`？→ 违规，收到 `XxxList`
-4. 接口支持新建/编辑/删除时，选择器态是否可操作？→ 必须；新建在操作列表头且与页面态同形
-5. Demo 三件套齐全？
-6. `pnpm --filter @ku-utils/kv3-admin typecheck`
+2. 接口是否分页？→ 必须 List 双模 + Popover 双入口
+3. `DialogSelectXxx` / `DialogPopoverXxx` 是否仍含 `useTableQuery`？→ 违规，收到 `XxxList`
+4. 控件是否 `XxxPopoverSelector`（点输入浮层、点图标抽屉）？→ 必须；禁止新建仅抽屉 `XxxSelector`
+5. 接口支持新建/编辑/删除时，抽屉选择器态是否可操作？→ 必须；新建在操作列表头且与页面态同形
+6. 浮层是否 Teleport 到 body 且层级取自 `useZIndex().nextZIndex()`（无写死 5200）？在 Dialog 内打开是否仍置顶？Esc 是否 `.stop.prevent`（不关外层 Modal）？已打开再点输入是否仅重定位、不重置勾选？
+7. 浮层多选「已勾」是否在表格上方左侧？底栏是否重置左、关闭+确定右、无顶部分割线？
+8. Demo 三件套齐全？
+9. `pnpm --filter @ku-utils/kv3-admin typecheck`
