@@ -11,4 +11,10 @@
 | [verification-before-completion](./verification-before-completion/SKILL.md) | 宣称完成前的 lint、typecheck、build、test、changeset 等清单 |
 | [web-design-guidelines](./web-design-guidelines/SKILL.md)                   | 无障碍、性能与交互（含 DuEmpty、懒加载等）                  |
 
+另有 Cursor 工程 Skill（真源在 `.cursor/skills/`，与 `docs/best-practice` 双向同步）：
+
+| Skill                                                         | 说明                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| [material-upload](../.cursor/skills/material-upload/SKILL.md) | 直传闸门 / 临签重试 / 容器头元数据 / 分片入队 / 统一上传列表 |
+
 在 Cursor 中可将 `skills/<name>/SKILL.md` 作为项目级 Skill 路径配置，或按需复制到个人 `~/.agents/skills/` 使用。

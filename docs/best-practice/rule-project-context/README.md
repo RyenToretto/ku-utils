@@ -40,21 +40,22 @@
 
 ### 2. 必须拆出去的专题（按需接入）
 
-| 主题                        | best-practice 模块                                               | 建议 alwaysApply / globs   |
-| --------------------------- | ---------------------------------------------------------------- | -------------------------- |
-| 目录与 Layer/_module        | [rule-project-structure](../rule-project-structure/)             | always 或 `src/modules/**` |
-| 列表 / 筛选 / 操作列 / Cell | [rule-skill-admin-list-filter](../rule-skill-admin-list-filter/) | `**/*List.vue` 等          |
-| 实体选择器                  | [rule-skill-entity-selector](../rule-skill-entity-selector/)     | `*Selector*.vue`           |
-| Mock 隔离与种子             | [rule-mock-isolation](../rule-mock-isolation/)                   | `**/_mock/**`              |
-| API / 字典 / 响应示例边界   | [rule-api-contract](../rule-api-contract/)                       | `_api` / `maps`            |
-| 用户可见文案                | [rule-user-visible-copy](../rule-user-visible-copy/)             | 按需                       |
-| 任务台账 / wait 队列        | [rule-task-ledger](../rule-task-ledger/)                         | 按需                       |
-| 前后端文档增量              | [rule-fe-be-doc-sync](../rule-fe-be-doc-sync/)                   | 按需                       |
-| Vue SFC / CSS               | [rule-vue-sfc-standards](../rule-vue-sfc-standards/)             | `*.vue`                    |
-| 皮肤                        | [skill-theme-skin](../skill-theme-skin/)                         | skill                      |
-| Element UI ↔ Element Plus   | [rule-element-ui-vs-plus](../rule-element-ui-vs-plus/)           | EU 端 `src/**`             |
-| Hooks                       | [rule-skill-hooks-composables](../rule-skill-hooks-composables/) | skill+rule                 |
-| 自定义列                    | [rule-skill-custom-columns](../rule-skill-custom-columns/)       | skill+rule                 |
+| 主题                         | best-practice 模块                                               | 建议 alwaysApply / globs     |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------------- |
+| 目录与 Layer/_module         | [rule-project-structure](../rule-project-structure/)             | always 或 `src/modules/**`   |
+| 列表 / 筛选 / 操作列 / Cell  | [rule-skill-admin-list-filter](../rule-skill-admin-list-filter/) | `**/*List.vue` 等            |
+| 实体选择器                   | [rule-skill-entity-selector](../rule-skill-entity-selector/)     | `*Selector*.vue`             |
+| Mock 隔离与种子              | [rule-mock-isolation](../rule-mock-isolation/)                   | `**/_mock/**`                |
+| API / 字典 / 响应示例边界    | [rule-api-contract](../rule-api-contract/)                       | `_api` / `maps`              |
+| 用户可见文案                 | [rule-user-visible-copy](../rule-user-visible-copy/)             | 按需                         |
+| 任务台账 / wait 队列         | [rule-task-ledger](../rule-task-ledger/)                         | 按需                         |
+| 前后端文档增量               | [rule-fe-be-doc-sync](../rule-fe-be-doc-sync/)                   | 按需                         |
+| Vue SFC / CSS                | [rule-vue-sfc-standards](../rule-vue-sfc-standards/)             | `*.vue`                      |
+| 皮肤                         | [skill-theme-skin](../skill-theme-skin/)                         | skill                        |
+| Element UI ↔ Element Plus    | [rule-element-ui-vs-plus](../rule-element-ui-vs-plus/)           | EU 端 `src/**`               |
+| Hooks                        | [rule-skill-hooks-composables](../rule-skill-hooks-composables/) | skill+rule                   |
+| 自定义列                     | [rule-skill-custom-columns](../rule-skill-custom-columns/)       | skill+rule                   |
+| 直传 / 素材上传 / 媒体元数据 | [rule-skill-material-upload](../rule-skill-material-upload/)     | skill+rule；按需 description |
 
 拆分操作说明见 [_decomposition/README.md](../_decomposition/README.md)。
 
